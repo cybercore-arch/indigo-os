@@ -63,7 +63,7 @@ void wm_open(win_id id) {
 
 static void draw_button(int x, int y, const char *label) {
     gfx_bevel(x, y, 24, 24, 0);
-    gfx_text(x + 8, y + 3, label, THEME_TEXT, 1);
+    gfx_text_center(x, y + 3, 24, label, THEME_TEXT, FONT_SMALL);
 }
 
 void wm_draw_windows(void) {
@@ -74,7 +74,7 @@ void wm_draw_windows(void) {
         int x = win[id].x, y = win[id].y, w = outer_w(id);
         gfx_bevel(x, y, w, outer_h(id), 0);
         gfx_fill(x + BORDER, y + BORDER, w - 2 * BORDER, TITLE_H - 2, id == top ? THEME_ACCENT : THEME_SHADOW);
-        gfx_text(x + 12, y + 2, APPS[id]->title, THEME_LIGHT, 2);
+        gfx_text(x + 12, y + 2, APPS[id]->title, THEME_LIGHT, FONT_BOLD);
         draw_button(x + w - 56, y + 6, "_");
         draw_button(x + w - 30, y + 6, "x");
         APPS[id]->draw(x + BORDER, y + BORDER + TITLE_H);
@@ -88,7 +88,7 @@ void wm_draw_taskbar(int x) {
     for (int id = 0; id < WIN_COUNT; id++) {
         if (!win[id].open) continue;
         gfx_bevel(x, h - 35, TASK_W, 31, id == top);
-        gfx_text(x + 8, h - 28, APPS[id]->title, THEME_TEXT, 1);
+        gfx_text(x + 8, h - 28, APPS[id]->title, THEME_TEXT, FONT_SMALL);
         x += TASK_W + 4;
     }
 }

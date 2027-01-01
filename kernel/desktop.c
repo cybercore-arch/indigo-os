@@ -114,15 +114,15 @@ void desktop_draw(void) {
     if (shut_down) {
         const char *text = "Теперь питание компьютера можно отключить.";
         gfx_fill(0, 0, w, h, THEME_BLACK);
-        gfx_text((w - gfx_text_width(text, 2)) / 2, h / 2 - 16, text, 0xFF9E2C, 2);
+        gfx_text_center(0, h / 2 - 16, w, text, 0xFF9E2C, FONT_BIG);
         return;
     }
     gfx_fill(0, 0, w, h, THEME_DESKTOP);
-    gfx_text(w - gfx_text_width("Indigo OS 0.3", 2) - 16, h - 78, "Indigo OS 0.3", THEME_LIGHT, 2);
+    gfx_text(w - gfx_text_width("Indigo OS 0.3", FONT_BIG) - 16, h - 78, "Indigo OS 0.3", THEME_LIGHT, FONT_BIG);
     for (int i = 0; i < ICONS; i++) {
         int y = 12 + i * ICON_STEP;
         draw_icon(i, 56, y);
-        gfx_text(56 - gfx_text_width(MENU[i], 1) / 2, y + 56, MENU[i], THEME_LIGHT, 1);
+        gfx_text_center(8, y + 56, 96, MENU[i], THEME_LIGHT, FONT_SMALL);
     }
 
     wm_draw_windows();
@@ -130,7 +130,7 @@ void desktop_draw(void) {
     gfx_bevel(0, h - 40, w, 40, 0);
     gfx_bevel(4, h - 35, 108, 31, menu_open);
     gfx_logo(11, h - 32, 24, 1);
-    gfx_text(42, h - 35, "Пуск", THEME_TEXT, 2);
+    gfx_text(42, h - 35, "Пуск", THEME_TEXT, FONT_BOLD);
     wm_draw_taskbar(120);
 
     if (menu_open) {
@@ -139,7 +139,7 @@ void desktop_draw(void) {
         for (int i = 0; i < ITEMS; i++) {
             int y = top + 4 + i * ITEM_H;
             if (i == selected) gfx_fill(MENU_X + 4, y, MENU_W - 8, ITEM_H, THEME_ACCENT);
-            gfx_text(MENU_X + 16, y + 1, MENU[i], i == selected ? THEME_LIGHT : THEME_TEXT, 2);
+            gfx_text(MENU_X + 16, y + 1, MENU[i], i == selected ? THEME_LIGHT : THEME_TEXT, FONT_BIG);
         }
     }
     cursor_draw(mouse_x, mouse_y);

@@ -80,11 +80,11 @@ static void draw(int ox, int oy) {
     if (left < 0) left = 0;
     count[sizeof(count) - 3] = (char)('0' + left / 10);
     count[sizeof(count) - 2] = (char)('0' + left % 10);
-    gfx_text(ox + 8, oy + 6, count, THEME_TEXT, 2);
+    gfx_text(ox + 8, oy + 6, count, THEME_TEXT, FONT_BIG);
     gfx_bevel(ox + 120, oy + 4, 120, 34, 0);
-    gfx_text(ox + 132, oy + 5, "Заново", THEME_TEXT, 2);
-    if (result == 1) gfx_text(ox + 252, oy + 6, "Ура!", THEME_ACCENT, 2);
-    if (result == 2) gfx_text(ox + 252, oy + 6, "Бабах!", 0xC00000, 2);
+    gfx_text_center(ox + 120, oy + 5, 120, "Заново", THEME_TEXT, FONT_BIG);
+    if (result == 1) gfx_text(ox + 252, oy + 6, "Ура!", THEME_ACCENT, FONT_BOLD);
+    if (result == 2) gfx_text(ox + 252, oy + 6, "Бабах!", 0xC00000, FONT_BOLD);
 
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLS; x++) {
@@ -100,7 +100,7 @@ static void draw(int ox, int oy) {
                     gfx_fill(cx + 8, cy + 10, 14, 10, THEME_BLACK);
                 } else if (n) {
                     char digit[] = {(char)('0' + n), 0};
-                    gfx_text(cx + 7, cy - 1, digit, NUMBER[n > 4 ? 3 : n - 1], 2);
+                    gfx_text_center(cx, cy - 1, CELL, digit, NUMBER[n > 4 ? 3 : n - 1], FONT_BOLD);
                 }
             } else {
                 gfx_bevel(cx, cy, CELL, CELL, 0);

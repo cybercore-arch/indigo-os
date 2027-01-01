@@ -49,27 +49,44 @@ static uint32_t next_code(const char **s) {
     return '?';
 }
 
-static const uint8_t *glyph(uint32_t code) {
-    for (unsigned i = 0; i < sizeof(FONT) / sizeof(FONT[0]); i++)
-        if (FONT[i].code == code) return FONT[i].rows;
-    return FONT['?' - 32].rows;
+static const glyph_t *glyph(const font_t *font, uint32_t code) {
+    for (int i = 0; i < font->count; i++)
+        if (font->glyphs[i].code == code) return &font->glyphs[i];
+    return &font->glyphs['?' - 32];
 }
 
-void gfx_text(int x, int y, const char *s, uint32_t color, int scale) {
+// смешивает цвет с тем, что уже нарисовано: так получается сглаживание
+static void blend(int x, int y, uint32_t color, uint32_t a) {
+    if (x < 0 || y < 0 || x >= width || y >= height || !a) return;
+    uint32_t *px = &back[y * width + x], result = 0;
+    for (int shift = 0; shift < 24; shift += 8) {
+        uint32_t from = (*px >> shift) & 0xFF, to = (color >> shift) & 0xFF;
+        result |= ((from * (255 - a) + to * a + 127) / 255) << shift;
+    }
+    *px = result;
+}
+
+void gfx_text(int x, int y, const char *s, uint32_t color, font_id id) {
+    const font_t *font = &FONTS[id];
     while (*s) {
-        const uint8_t *rows = glyph(next_code(&s));
-        for (int gy = 0; gy < 16; gy++)
-            for (int gx = 0; gx < 8; gx++)
-                if (rows[gy] & (0x80 >> gx))
-                    gfx_fill(x + gx * scale, y + gy * scale, scale, scale, color);
-        x += 8 * scale;
+        const glyph_t *g = glyph(font, next_code(&s));
+        const uint8_t *alpha = font->alpha + g->offset;
+        for (int gy = 0; gy < g->height; gy++)
+            for (int gx = 0; gx < g->width; gx++)
+                blend(x + g->x + gx, y + g->y + gy, color, alpha[gy * g->width + gx]);
+        x += g->advance;
     }
 }
 
-int gfx_text_width(const char *s, int scale) {
-    int n = 0;
-    while (*s) { next_code(&s); n++; }
-    return n * 8 * scale;
+int gfx_text_width(const char *s, font_id id) {
+    const font_t *font = &FONTS[id];
+    int w = 0;
+    while (*s) w += glyph(font, next_code(&s))->advance;
+    return w;
+}
+
+void gfx_text_center(int x, int y, int w, const char *s, uint32_t color, font_id id) {
+    gfx_text(x + (w - gfx_text_width(s, id)) / 2, y, s, color, id);
 }
 
 void gfx_logo(int x, int y, int size, int scale) {

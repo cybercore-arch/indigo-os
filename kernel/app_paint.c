@@ -102,9 +102,9 @@ static void draw(int ox, int oy) {
         gfx_fill(ox + 267 + i * 32 - dot_size / 2, oy + 22 - dot_size / 2, dot_size, dot_size, THEME_BLACK);
     }
     gfx_bevel(ox + 356, oy + 8, 68, 28, filling);
-    gfx_text(ox + 366, oy + 14, "Залить", THEME_TEXT, 1);
+    gfx_text_center(ox + 356, oy + 13, 68, "Залить", THEME_TEXT, FONT_SMALL);
     gfx_bevel(ox + 430, oy + 8, 86, 28, 0);
-    gfx_text(ox + 441, oy + 14, "Очистить", THEME_TEXT, 1);
+    gfx_text_center(ox + 430, oy + 13, 86, "Очистить", THEME_TEXT, FONT_SMALL);
 
     for (int y = 0; y < CH; y++)
         for (int x = 0; x < CW;) {                    // отрезками одного цвета быстрее
