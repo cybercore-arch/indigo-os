@@ -1,27 +1,24 @@
-// Рабочий стол: панель задач, меню "Пуск", окошки сообщений, курсор
+// Рабочий стол: значки, меню "Пуск", панель задач, курсор
 #include "gfx.h"
 #include "screens.h"
 #include "theme.h"
+#include "wm.h"
 
-#define ITEMS 5
+#define ITEMS 6
 #define ITEM_H 34
 #define MENU_W 240
 #define MENU_X 4
+#define ICONS 5
+#define ICON_STEP 92
 
-static const char *MENU[ITEMS] = {"Проводник", "Блокнот", "Paint", "О системе", "Выключить"};
+static const char *MENU[ITEMS] = {"Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Выключить"};
+static const win_id MENU_WIN[ITEMS - 1] = {WIN_FILES, WIN_MINES, WIN_PAINT, WIN_NOTES, WIN_ABOUT};
 
-typedef enum { DIALOG_NONE, DIALOG_ABOUT, DIALOG_SOON } dialog_t;
-
-static int mouse_x, mouse_y, was_left;
+static int mouse_x, mouse_y, was_left, was_right;
 static int menu_open, selected, shut_down;
-static dialog_t dialog;
-static char typed[61];
-static int typed_len;
 
 static int menu_height(void) { return ITEMS * ITEM_H + 8; }
 static int menu_top(void) { return gfx_height() - 40 - menu_height(); }
-static int dialog_x(void) { return (gfx_width() - 420) / 2; }
-static int dialog_y(void) { return (gfx_height() - 200) / 2; }
 
 static int inside(int x, int y, int w, int h) {
     return mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h;
@@ -40,40 +37,30 @@ static void toggle_menu(void) {
 static void run_item(int item) {
     menu_open = 0;
     if (item == ITEMS - 1) shut_down = 1;
-    else dialog = item == 3 ? DIALOG_ABOUT : DIALOG_SOON;
+    else wm_open(MENU_WIN[item]);
 }
 
-static void click(void) {
-    int h = gfx_height();
-    if (inside(4, h - 35, 108, 31)) { toggle_menu(); return; }
+static void click(int button) {
+    if (button == 1 && inside(4, gfx_height() - 35, 108, 31)) { toggle_menu(); return; }
     if (menu_open) {
-        if (inside(MENU_X, menu_top(), MENU_W, menu_height())) {
-            int item = (mouse_y - menu_top() - 4) / ITEM_H;
-            if (item >= 0 && item < ITEMS) run_item(item);
+        if (inside(MENU_X, menu_top() + 4, MENU_W, ITEMS * ITEM_H)) {
+            if (button == 1) run_item((mouse_y - menu_top() - 4) / ITEM_H);
         } else menu_open = 0;
         return;
     }
-    // крестик окна или кнопка "ОК"
-    if (dialog && (inside(dialog_x() + 388, dialog_y() + 7, 24, 24)
-                   || inside(dialog_x() + 160, dialog_y() + 150, 100, 36)))
-        dialog = DIALOG_NONE;
+    if (wm_mouse_down(mouse_x, mouse_y, button)) return;
+    if (button != 1) return;
+    for (int i = 0; i < ICONS; i++)                  // значки рабочего стола
+        if (inside(8, 12 + i * ICON_STEP, 96, 80)) wm_open(MENU_WIN[i]);
 }
 
 static void key(int k) {
     if (k == KEY_WIN) { toggle_menu(); return; }
-    if (menu_open) {
-        if (k == KEY_UP) selected = (selected + ITEMS - 1) % ITEMS;
-        if (k == KEY_DOWN) selected = (selected + 1) % ITEMS;
-        if (k == KEY_ENTER) run_item(selected);
-        if (k == KEY_ESC) menu_open = 0;
-    } else if (dialog) {
-        if (k == KEY_ENTER || k == KEY_ESC) dialog = DIALOG_NONE;
-    } else if (k == KEY_BACKSPACE) {
-        if (typed_len) typed[--typed_len] = 0;
-    } else if (k >= 32 && k < 127 && typed_len < 40) {
-        typed[typed_len++] = (char)k;
-        typed[typed_len] = 0;
-    }
+    if (!menu_open) { wm_key(k); return; }
+    if (k == KEY_UP) selected = (selected + ITEMS - 1) % ITEMS;
+    if (k == KEY_DOWN) selected = (selected + 1) % ITEMS;
+    if (k == KEY_ENTER) run_item(selected);
+    if (k == KEY_ESC) menu_open = 0;
 }
 
 int desktop_handle(const event_t *e) {
@@ -90,31 +77,36 @@ int desktop_handle(const event_t *e) {
 
     if (menu_open && inside(MENU_X, menu_top() + 4, MENU_W, ITEMS * ITEM_H))
         selected = (mouse_y - menu_top() - 4) / ITEM_H;
-    if (e->left && !was_left) click();
+
+    if (e->left && !was_left) click(1);
+    else if (e->left) wm_mouse_drag(mouse_x, mouse_y);
+    else if (was_left) wm_mouse_up();
+    if (e->right && !was_right) click(2);
     was_left = e->left;
+    was_right = e->right;
     return 1;
 }
 
-static void draw_window(int x, int y, int w, int h, const char *title) {
-    gfx_bevel(x, y, w, h, 0);
-    gfx_fill(x + 4, y + 4, w - 8, 30, THEME_ACCENT);
-    gfx_text(x + 12, y + 3, title, THEME_LIGHT, 2);
-}
-
-static void draw_dialog(void) {
-    int x = dialog_x(), y = dialog_y();
-    draw_window(x, y, 420, 200, dialog == DIALOG_ABOUT ? "О системе" : "Indigo OS");
-    gfx_bevel(x + 388, y + 7, 24, 24, 0);
-    gfx_text(x + 392, y + 3, "x", THEME_TEXT, 2);
-    if (dialog == DIALOG_ABOUT) {
-        gfx_logo(x + 24, y + 48, 48, 2);
-        gfx_text(x + 140, y + 56, "Indigo OS 0.2", THEME_TEXT, 2);
-        gfx_text(x + 140, y + 96, "Своё ядро на C", THEME_TEXT, 2);
+static void draw_icon(int i, int x, int y) {
+    if (i == 0) {                                    // папка
+        gfx_fill(x - 22, y + 6, 18, 8, 0xFFD21E);
+        gfx_fill(x - 22, y + 12, 44, 30, 0xFFD21E);
+    } else if (i == 1) {                             // мина
+        gfx_fill(x - 12, y + 12, 24, 24, THEME_BLACK);
+        gfx_fill(x - 22, y + 22, 44, 4, THEME_BLACK);
+        gfx_fill(x - 2, y + 2, 4, 44, THEME_BLACK);
+        gfx_fill(x - 7, y + 17, 6, 6, THEME_LIGHT);
+    } else if (i == 2) {                             // палитра
+        gfx_bevel(x - 22, y + 4, 44, 38, 0);
+        gfx_fill(x - 14, y + 12, 10, 10, 0xD81E1E);
+        gfx_fill(x + 4, y + 12, 10, 10, 0x2050D8);
+        gfx_fill(x - 5, y + 27, 10, 10, 0x1E9E3C);
+    } else if (i == 3) {                             // листок
+        gfx_fill(x - 17, y + 2, 34, 44, THEME_LIGHT);
+        for (int l = 0; l < 5; l++) gfx_fill(x - 11, y + 10 + l * 7, 22, 2, THEME_ACCENT);
     } else {
-        gfx_text(x + 60, y + 78, "Эта программа ещё пишется", THEME_TEXT, 2);
+        gfx_logo(x - 24, y, 48, 1);
     }
-    gfx_bevel(x + 160, y + 150, 100, 36, 0);
-    gfx_text(x + 194, y + 152, "ОК", THEME_TEXT, 2);
 }
 
 void desktop_draw(void) {
@@ -126,20 +118,20 @@ void desktop_draw(void) {
         return;
     }
     gfx_fill(0, 0, w, h, THEME_DESKTOP);
-    gfx_text(w - gfx_text_width("Indigo OS 0.2", 2) - 16, h - 78, "Indigo OS 0.2", THEME_LIGHT, 2);
+    gfx_text(w - gfx_text_width("Indigo OS 0.3", 2) - 16, h - 78, "Indigo OS 0.3", THEME_LIGHT, 2);
+    for (int i = 0; i < ICONS; i++) {
+        int y = 12 + i * ICON_STEP;
+        draw_icon(i, 56, y);
+        gfx_text(56 - gfx_text_width(MENU[i], 1) / 2, y + 56, MENU[i], THEME_LIGHT, 1);
+    }
 
-    // поле, чтобы проверить клавиатуру
-    draw_window(40, 40, 400, 100, "Проверка клавиатуры");
-    gfx_fill(52, 84, 376, 44, THEME_LIGHT);
-    gfx_text(60, 90, typed, THEME_TEXT, 2);
-    gfx_fill(60 + typed_len * 16, 90, 2, 32, THEME_ACCENT);
-
-    if (dialog) draw_dialog();
+    wm_draw_windows();
 
     gfx_bevel(0, h - 40, w, 40, 0);
     gfx_bevel(4, h - 35, 108, 31, menu_open);
     gfx_logo(11, h - 32, 24, 1);
     gfx_text(42, h - 35, "Пуск", THEME_TEXT, 2);
+    wm_draw_taskbar(120);
 
     if (menu_open) {
         int top = menu_top();

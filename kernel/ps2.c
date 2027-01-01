@@ -89,6 +89,7 @@ static event_t mouse_byte(uint8_t value) {
     e.dx = packet[1] - ((packet[0] << 4) & 0x100);
     e.dy = -(packet[2] - ((packet[0] << 3) & 0x100));
     e.left = packet[0] & 1;
+    e.right = (packet[0] >> 1) & 1;
     return e;
 }
 

@@ -44,10 +44,46 @@ check('меню открылось мышью', menu(200, 600) == 'c0c0c0')
 send('sendkey esc', 1)
 check('Esc закрывает меню', shot('closed.ppm')(200, 600) == '2e1a6e')
 
+position = [0, 0]
+
+def move_to(x, y):
+    while position != [x, y]:
+        dx = max(-50, min(50, x - position[0]))
+        dy = max(-50, min(50, y - position[1]))
+        send('mouse_move %d %d' % (dx, dy), 0.1)
+        position[0] += dx
+        position[1] += dy
+
+def click(x, y):
+    move_to(x, y)
+    send('mouse_button 1')
+    send('mouse_button 0', 1)
+
+for _ in range(12):                      # курсор в левый верхний угол
+    send('mouse_move -100 -100', 0.1)
+
+click(56, 130)                           # значок Сапёра
+check('Сапёр открывается', shot('mines.ppm')(160, 70) == '4b0082')
+
+move_to(250, 75)                         # перетаскиваем окно вправо
+send('mouse_button 1')
+move_to(600, 75)
+send('mouse_button 0', 1)
+moved = shot('moved.ppm')
+check('окно перетаскивается', moved(510, 70) == '4b0082' and moved(160, 70) == '2e1a6e')
+
+click(56, 222)                           # значок Paint
+move_to(350, 220)
+send('mouse_button 1')
+move_to(450, 220)
+send('mouse_button 0', 1)
+check('в Paint можно рисовать', shot('paint.ppm')(400, 220) == '000000')
+
+click(56, 314)                           # Блокнот
 for letter in 'hello':
     send('sendkey ' + letter, 0.2)
-typed = shot('typed.ppm')
-check('буквы печатаются', any(typed(x, y) == '000000' for x in range(60, 140) for y in range(90, 122)))
+note = shot('notes.ppm')
+check('Блокнот печатает', any(note(x, y) == '000000' for x in range(236, 280) for y in range(222, 238)))
 
 send('sendkey meta_l', 1)
 check('клавиша Win открывает меню', shot('win.ppm')(200, 600) == 'c0c0c0')

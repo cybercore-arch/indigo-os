@@ -10,7 +10,7 @@ typedef struct {
     event_type type;
     int key;                 // для EVENT_KEY: символ или KEY_*
     int dx, dy;              // для EVENT_MOUSE: смещение (вниз = плюс)
-    int left;                // нажата ли левая кнопка
+    int left, right;         // нажаты ли кнопки мыши
 } event_t;
 
 void input_init(void);
