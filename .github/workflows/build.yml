@@ -16,7 +16,7 @@ jobs:
         run: |
           (sleep 20; echo "screendump screen.ppm"; sleep 2; echo quit) |
             timeout 60 qemu-system-x86_64 -M q35 -m 256 -cdrom indigo.iso -display none -monitor stdio
-          test -s screen.ppm
+          python3 tools/check_screen.py screen.ppm
       - uses: actions/upload-artifact@v4
         with:
           name: indigo-os
