@@ -38,7 +38,21 @@ void kmain(void) {
         gfx_present();
         timer_wait_ms(120);
     }
+    input_init();
+    desktop_init();
     desktop_draw();
     gfx_present();
-    halt();
+
+    for (;;) {
+        int redraw = 0;
+        event_t e;
+        // сначала разбираем всё накопившееся, потом рисуем один раз
+        for (int i = 0; i < 64 && (e = input_poll()).type != EVENT_NONE; i++)
+            redraw |= desktop_handle(&e);
+        if (redraw) {
+            desktop_draw();
+            gfx_present();
+        }
+        __asm__ volatile("pause");
+    }
 }

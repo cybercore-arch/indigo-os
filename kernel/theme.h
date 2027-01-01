@@ -9,3 +9,4 @@
 #define THEME_TEXT    0x000000
 #define THEME_BOOT_BG 0xCDC5F0   // лавандовый
 #define THEME_BOOT_FG 0x2E1A6E
+#define THEME_BLACK   0x000000
