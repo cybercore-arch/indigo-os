@@ -64,9 +64,19 @@ void wm_open(app_id id) {
     wm_raise(id);
 }
 
-static void draw_button(int x, int y, const char *label) {
-    gfx_bevel(x, y, 24, 24, 0);
-    gfx_text_center(x, y + 3, 24, label, THEME_TEXT, FONT_SMALL);
+icon_id wm_icon(app_id id) {
+    static const icon_id ICON[APP_COUNT] = {ICON_MINES, ICON_PAINT, ICON_NOTES, ICON_ABOUT, ICON_FOLDER};
+    return ICON[id];
+}
+
+// кнопки заголовка: рисуются чуть меньше области, по которой можно щёлкнуть
+static void draw_button(int x, int y, int close) {
+    gfx_bevel(x + 2, y + 3, 20, 18, 0);
+    if (!close) { gfx_fill(x + 7, y + 15, 8, 2, THEME_BLACK); return; }
+    for (int i = 0; i < 8; i++) {                   // крестик
+        gfx_fill(x + 8 + i, y + 8 + i, 2, 1, THEME_BLACK);
+        gfx_fill(x + 15 - i, y + 8 + i, 2, 1, THEME_BLACK);
+    }
 }
 
 void wm_draw_windows(void) {
@@ -77,10 +87,12 @@ void wm_draw_windows(void) {
         const proc_t *p = proc_get(id);
         int x = win[id].x, y = win[id].y, w = outer_w(id);
         gfx_bevel(x, y, w, outer_h(id), 0);
-        gfx_fill(x + BORDER, y + BORDER, w - 2 * BORDER, TITLE_H - 2, id == top ? THEME_ACCENT : THEME_SHADOW);
-        gfx_text(x + 12, y + 2, p->title, THEME_LIGHT, FONT_BOLD);
-        draw_button(x + w - 56, y + 6, "_");
-        draw_button(x + w - 30, y + 6, "x");
+        gfx_gradient(x + BORDER, y + BORDER, w - 2 * BORDER, TITLE_H - 2,
+                     id == top ? THEME_ACCENT : THEME_SHADOW, id == top ? THEME_ACCENT2 : THEME_FACE);
+        gfx_icon(x + 10, y + 10, wm_icon(id), 16);
+        gfx_text(x + 32, y + 2, p->title, THEME_LIGHT, FONT_BOLD);
+        draw_button(x + w - 56, y + 6, 0);
+        draw_button(x + w - 30, y + 6, 1);
         gfx_blit(x + BORDER, y + BORDER + TITLE_H, p->width, p->height, p->surface);
     }
 }
@@ -92,7 +104,8 @@ void wm_draw_taskbar(int x) {
     for (int id = 0; id < APP_COUNT; id++) {
         if (!win[id].open) continue;
         gfx_bevel(x, h - 35, TASK_W, 31, id == top);
-        gfx_text(x + 8, h - 28, proc_get(id)->title, THEME_TEXT, FONT_SMALL);
+        gfx_icon(x + 8, h - 27, wm_icon(id), 16);
+        gfx_text(x + 30, h - 27, proc_get(id)->title, THEME_TEXT, FONT_SMALL);
         x += TASK_W + 4;
     }
 }

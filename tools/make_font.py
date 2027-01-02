@@ -1,33 +1,37 @@
-"""Делает common/font_data.h из Open Sans: сглаженные буквы разной ширины.
+"""Делает common/font_data.h: буквы разной ширины.
 
-Запуск: python3 tools/make_font.py [путь к OpenSans.ttf]
+Запуск: python3 tools/make_font.py
 """
-import sys
 from PIL import Image, ImageDraw, ImageFont
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else \
-    '/usr/share/fonts/truetype/google-fonts/ofl/opensans/OpenSans[wdth,wght].ttf'
+FONTS = '/usr/share/fonts/truetype/'
+SANS = FONTS + 'dejavu/DejaVuSans.ttf'
+BOLD = FONTS + 'dejavu/DejaVuSans-Bold.ttf'
+SMOOTH = FONTS + 'google-fonts/ofl/opensans/OpenSans[wdth,wght].ttf'
 CODES = list(range(32, 127)) + [0x401] + list(range(0x410, 0x450)) + [0x451, 0x2116]
-# имя, начертание, размер, высота строки, базовая линия
-FACES = [('small', 'Regular', 14, 16, 13),
-         ('big', 'Regular', 20, 32, 23),
-         ('bold', 'SemiBold', 19, 32, 23),
-         ('title', 'SemiBold', 72, 96, 74)]
+# имя, файл, размер, высота строки, базовая линия, режим ('1' - без сглаживания)
+FACES = [('small', SANS, 12, 16, 13, '1'),
+         ('big', SANS, 16, 32, 22, '1'),
+         ('bold', BOLD, 13, 32, 22, '1'),
+         ('title', SMOOTH, 72, 96, 74, 'L')]
 
-out = ['// Сгенерировано tools/make_font.py из Open Sans (vendor/opensans/OFL.txt)',
+out = ['// Сгенерировано tools/make_font.py из DejaVu и Open Sans (см. vendor/)',
        '#pragma once', '#include "font.h"', '']
-for name, style, size, height, base in FACES:
-    font = ImageFont.truetype(PATH, size)
-    font.set_variation_by_name(style)
+for name, path, size, height, base, mode in FACES:
+    font = ImageFont.truetype(path, size)
+    if path == SMOOTH:
+        font.set_variation_by_name('SemiBold')
     glyphs, alpha = [], []
     for c in CODES:
-        left, top, right, bottom = font.getbbox(chr(c), anchor='ls')
+        left, top, right, bottom = font.getbbox(chr(c), mode=mode, anchor='ls')
         w, h = right - left, bottom - top
         glyphs.append('    {0x%04X, %d, %d, %d, %d, %d, %d},' %
-                      (c, round(font.getlength(chr(c))), left, base + top, w, h, len(alpha)))
+                      (c, round(font.getlength(chr(c), mode=mode)), left, base + top, w, h, len(alpha)))
         if w and h:
             im = Image.new('L', (w, h))
-            ImageDraw.Draw(im).text((-left, -top), chr(c), font=font, fill=255, anchor='ls')
+            d = ImageDraw.Draw(im)
+            d.fontmode = mode
+            d.text((-left, -top), chr(c), font=font, fill=255, anchor='ls')
             alpha += list(im.tobytes())
     out.append('static const uint8_t %s_ALPHA[] = {' % name.upper())
     out += ['    ' + ','.join(map(str, alpha[i:i + 24])) + ',' for i in range(0, len(alpha), 24)]

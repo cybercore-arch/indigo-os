@@ -231,13 +231,9 @@ static void draw_entry(const fs_entry_t *e, int x, int y) {
     int active = e->uid == selected;
     uint32_t color = active ? THEME_LIGHT : THEME_TEXT;
     if (active) gfx_fill(x, y, W - 20, ROW, THEME_ACCENT);
-    if (e->type == FS_DIR) {
-        gfx_fill(x + 6, y + 5, 9, 4, 0xFFD21E);
-        gfx_fill(x + 6, y + 8, 20, 13, 0xFFD21E);
-    } else {
-        gfx_fill(x + 8, y + 4, 15, 19, THEME_SHADOW);
-        gfx_fill(x + 9, y + 5, 13, 17, THEME_LIGHT);
-    }
+    icon_id icon = e->type == FS_DIR ? ICON_FOLDER
+                 : view != VIEW_HISTORY && is_picture(e->uid) ? ICON_PICTURE : ICON_TEXT;
+    gfx_icon(x + 10, y + 5, icon, 16);
     const char *name = active && renaming ? typed : e->name;
     if (view == VIEW_HISTORY) name = "Версия";
     gfx_text(x + 36, y + 4, name, color, FONT_SMALL);
@@ -293,7 +289,7 @@ static void draw(int ox, int oy) {
     }
     int n = refresh();
     draw_toolbar(ox, oy);
-    gfx_fill(ox + 8, oy + LIST_Y - 2, W - 16, VISIBLE * ROW + 4, THEME_LIGHT);
+    gfx_sunken(ox + 8, oy + LIST_Y - 2, W - 16, VISIBLE * ROW + 4, THEME_LIGHT);
     if (!n) {
         const char *empty = view == VIEW_HISTORY ? "Прошлых версий пока нет" : "Здесь пока пусто";
         gfx_text_center(ox, oy + LIST_Y + 40, W, empty, THEME_SHADOW, FONT_SMALL);

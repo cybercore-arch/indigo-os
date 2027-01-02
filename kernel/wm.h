@@ -2,7 +2,9 @@
 // Сами окна рисуют программы, здесь только рамки и расстановка.
 #pragma once
 #include "abi.h"
+#include "gfx.h"
 
+icon_id wm_icon(app_id id);
 void wm_open(app_id id);                        // запустить программу или вытащить наверх
 void wm_add(app_id id, int x, int y);           // программа создала окно
 void wm_remove(app_id id);

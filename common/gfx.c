@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include "icon_data.h"
 #include "font_data.h"
 #include "logo_data.h"
 #include "theme.h"
@@ -27,14 +28,45 @@ void gfx_fill(int x, int y, int w, int h, uint32_t color) {
             back[row * width + col] = color;
 }
 
+// рамка толщиной в точку: свет сверху слева, тень снизу справа
+static void edge(int x, int y, int w, int h, uint32_t top, uint32_t bottom) {
+    gfx_fill(x, y, w, 1, top);
+    gfx_fill(x, y, 1, h, top);
+    gfx_fill(x, y + h - 1, w, 1, bottom);
+    gfx_fill(x + w - 1, y, 1, h, bottom);
+}
+
 void gfx_bevel(int x, int y, int w, int h, int pressed) {
-    uint32_t top = pressed ? THEME_SHADOW : THEME_LIGHT;
-    uint32_t bottom = pressed ? THEME_LIGHT : THEME_SHADOW;
     gfx_fill(x, y, w, h, THEME_FACE);
-    gfx_fill(x, y, w, 2, top);
-    gfx_fill(x, y, 2, h, top);
-    gfx_fill(x, y + h - 2, w, 2, bottom);
-    gfx_fill(x + w - 2, y, 2, h, bottom);
+    edge(x, y, w, h, pressed ? THEME_BLACK : THEME_LIGHT, pressed ? THEME_LIGHT : THEME_BLACK);
+    edge(x + 1, y + 1, w - 2, h - 2, pressed ? THEME_SHADOW : THEME_SHINE,
+         pressed ? THEME_SHINE : THEME_SHADOW);
+}
+
+void gfx_sunken(int x, int y, int w, int h, uint32_t fill) {
+    gfx_fill(x, y, w, h, fill);
+    edge(x, y, w, h, THEME_SHADOW, THEME_LIGHT);
+    edge(x + 1, y + 1, w - 2, h - 2, THEME_BLACK, THEME_SHINE);
+}
+
+void gfx_gradient(int x, int y, int w, int h, uint32_t from, uint32_t to) {
+    for (int i = 0; i < w; i++) {
+        uint32_t color = 0;
+        for (int shift = 0; shift < 24; shift += 8) {
+            int a = from >> shift & 0xFF, b = to >> shift & 0xFF;
+            color |= (uint32_t)(a + (b - a) * i / w) << shift;
+        }
+        gfx_fill(x + i, y, 1, h, color);
+    }
+}
+
+void gfx_icon(int x, int y, icon_id icon, int size) {
+    const uint8_t *pixels = size == 32 ? ICONS_32[icon] : ICONS_16[icon];
+    for (int row = 0; row < size; row++)
+        for (int col = 0; col < size; col++) {
+            uint8_t c = pixels[row * size + col];
+            if (c) gfx_fill(x + col, y + row, 1, 1, ICON_COLORS[c]);
+        }
 }
 
 // берёт следующий символ из UTF-8 строки

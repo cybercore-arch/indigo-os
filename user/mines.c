@@ -80,7 +80,8 @@ static void draw(int ox, int oy) {
     if (left < 0) left = 0;
     count[sizeof(count) - 3] = (char)('0' + left / 10);
     count[sizeof(count) - 2] = (char)('0' + left % 10);
-    gfx_text(ox + 8, oy + 6, count, THEME_TEXT, FONT_BIG);
+    gfx_sunken(ox + 4, oy + 4, 100, 34, THEME_DESKTOP);
+    gfx_text_center(ox + 4, oy + 5, 100, count, THEME_BOOT_BG, FONT_BIG);
     gfx_bevel(ox + 120, oy + 4, 120, 34, 0);
     gfx_text_center(ox + 120, oy + 5, 120, "Заново", THEME_TEXT, FONT_BIG);
     if (result == 1) gfx_text(ox + 252, oy + 6, "Ура!", THEME_ACCENT, FONT_BOLD);
@@ -96,8 +97,7 @@ static void draw(int ox, int oy) {
                          state[y][x] == 1 && mine[y][x] ? 0xE03030 : THEME_FACE);
                 int n = around(x, y);
                 if (boom) {
-                    gfx_fill(cx + 10, cy + 8, 10, 14, THEME_BLACK);
-                    gfx_fill(cx + 8, cy + 10, 14, 10, THEME_BLACK);
+                    gfx_icon(cx + 7, cy + 7, ICON_MINES, 16);
                 } else if (n) {
                     char digit[] = {(char)('0' + n), 0};
                     gfx_text_center(cx, cy - 1, CELL, digit, NUMBER[n > 4 ? 3 : n - 1], FONT_BOLD);

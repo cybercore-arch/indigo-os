@@ -74,7 +74,7 @@ void kmain(void) {
     // дальше этот код - задача "рабочий стол"
     for (;;) {
         irq_disable();
-        int redraw = proc_take_redraw();
+        int redraw = proc_take_redraw() | desktop_tick();
         event_t e;
         // сначала разбираем всё накопившееся, потом рисуем один раз
         for (int i = 0; i < 64 && (e = input_poll()).type != EVENT_NONE; i++)

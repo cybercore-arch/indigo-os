@@ -1,5 +1,6 @@
 #include "interrupts.h"
 #include "io.h"
+#include "proc.h"
 #include "timer.h"
 
 #define HZ 100
@@ -7,7 +8,9 @@
 
 static volatile uint64_t ticks;
 
-static void tick(void) { ticks++; }
+static void tick(void) {
+    if (++ticks % HZ == 0) proc_wake_desktop();       // раз в секунду: проверить часы
+}
 
 void timer_init(void) {
     outb(0x43, 0x36);                 // канал 0, повторять
