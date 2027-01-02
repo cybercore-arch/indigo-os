@@ -7,14 +7,14 @@ import subprocess, sys, time
 with open('disk.img', 'wb') as disk:
     disk.truncate(32 * 1024 * 1024)
 
-def start():
+def boot():
     # -M pc: там диск сидит на обычном IDE, как в VirtualBox
     return subprocess.Popen(['qemu-system-x86_64', '-M', 'pc', '-m', '256', '-cdrom', sys.argv[1],
                              '-drive', 'file=disk.img,format=raw,if=ide', '-boot', 'd',
                              '-display', 'none', '-monitor', 'stdio'],
                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
 
-qemu = start()
+qemu = boot()
 
 def send(command, pause=0.4):
     qemu.stdin.write(command + '\n')
@@ -110,7 +110,7 @@ with open('disk.img', 'rb') as disk:
 check('диск размечен', data[:8] == b'INDIGOF1')
 check('заметка записана на диск', b'hello' in data and 'Заметка.txt'.encode() in data)
 
-qemu = start()                           # вторая загрузка с тем же диском
+qemu = boot()                           # вторая загрузка с тем же диском
 time.sleep(20)
 position[:] = [0, 0]
 for _ in range(16):
