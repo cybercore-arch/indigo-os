@@ -104,7 +104,7 @@ type_text('echo kitten > fromterm.txt\nmkdir games\n')
 
 hotkey('m')                              # два окна: консоль слева, сапёр справа
 two = shot('two.ppm')
-check('окна встают плиткой', two(516, 8) == '4b0082' and two(6, 8) == '808080' and two(300, 600) == '101018')
+check('окна встают плиткой', two(516, 8) == '4b0082' and two(6, 28) == '808080' and two(300, 600) == '101018')
 
 hotkey('p')                              # третье окно - справа снизу
 move_to(600, 600)
