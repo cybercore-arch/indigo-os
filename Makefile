@@ -31,7 +31,7 @@ indigo.iso: build/indigo.elf boot/limine.conf | $(LIMINE)
 
 test:
 	@mkdir -p build
-	$(CC) -g -Wall -Wextra -fsanitize=address,undefined -Ikernel tests/fs_test.c kernel/fs.c -o build/fs_test
+	$(CC) -g -Wall -Wextra -fsanitize=address,undefined -Ikernel tests/fs_test.c kernel/fs.c kernel/fs_disk.c kernel/fs_history.c -o build/fs_test
 	build/fs_test
 
 clean:

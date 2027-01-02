@@ -110,7 +110,7 @@ send('quit')
 qemu.wait(timeout=20)
 with open('disk.img', 'rb') as disk:
     data = disk.read(2 * 1024 * 1024)
-check('диск размечен', data[:8] == b'INDIGOF1')
+check('диск размечен', data[:8] == b'INDIGOF2')
 check('заметка записана на диск', 'helloпривет'.encode() in data and 'Заметка.txt'.encode() in data)
 
 qemu = boot()                           # вторая загрузка с тем же диском
