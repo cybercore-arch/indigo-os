@@ -20,7 +20,7 @@ void wallpaper_draw(int kind) {
         for (int y = 0; y < h; y++) gfx_fill(0, y, w, 1, mix(base, theme->accent2, y, h));
     } else if (kind == 2) {                           // капли
         for (int y = 20; y < h; y += 96)
-            for (int x = (y / 96 % 2) * 64 + 148; x < w; x += 128)   // слева место для значков gfx_logo(x, y, 24, 1);
+            for (int x = (y / 96 % 2) * 64 + 148; x < w; x += 128) gfx_logo(x, y, 24, 1);   // слева место для значков
     } else if (kind == 3) {                           // косые полосы
         for (int y = 0; y < h; y++)
             for (int x = -y % 64; x < w; x += 64) gfx_fill(x, y, 24, 1, soft);
