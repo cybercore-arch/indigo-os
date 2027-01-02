@@ -14,6 +14,7 @@ static void draw(void) {
 }
 
 static void handle(const app_event_t *e) {
+    if (e->type == APP_SETTINGS_CHANGED) settings_apply(sys_settings());
     if (e->type == APP_CLICK && app.click) app.click(e->x, e->y, e->button);
     if (e->type == APP_DRAG && app.drag) app.drag(e->x, e->y);
     if (e->type == APP_KEY && app.key) app.key(e->key);
@@ -27,6 +28,7 @@ static int next(app_event_t *e, int wait) {
 __attribute__((section(".text.start"))) void _start(void) {
     gfx_target(pixels, app.width, app.height);
     if (sys_call(SYS_WINDOW, (uint64_t)app.title, app.width, app.height, app.start_x, app.start_y)) {
+        settings_apply(sys_settings());
         if (app.open) app.open();
         draw();
         app_event_t e;

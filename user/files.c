@@ -230,7 +230,7 @@ static void draw_time(int x, int y, uint32_t t, uint32_t color) {
 static void draw_entry(const fs_entry_t *e, int x, int y) {
     int active = e->uid == selected;
     uint32_t color = active ? THEME_LIGHT : THEME_TEXT;
-    if (active) gfx_fill(x, y, W - 20, ROW, THEME_ACCENT);
+    if (active) gfx_fill(x, y, W - 20, ROW, theme->accent);
     icon_id icon = e->type == FS_DIR ? ICON_FOLDER
                  : view != VIEW_HISTORY && is_picture(e->uid) ? ICON_PICTURE : ICON_TEXT;
     gfx_icon(x + 10, y + 5, icon, 16);

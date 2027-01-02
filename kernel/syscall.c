@@ -4,6 +4,8 @@
 #include "pmm.h"
 #include "proc.h"
 #include "syscall.h"
+#include "session.h"
+#include "users.h"
 #include "vmm.h"
 #include "wm.h"
 
@@ -24,11 +26,25 @@ static int user_string(uint64_t address, char *out, int size) {
     return 0;                                          // слишком длинная
 }
 
+// для программы её личная папка - это корень диска
+static uint32_t real_dir(uint64_t dir) { return dir ? (uint32_t)dir : users_home(); }
+static int own(uint64_t uid) { return fs_within((uint32_t)uid, users_home()); }
+static int own_dir(uint64_t dir) { return !dir || own(dir); }
+
+static void hide_home(fs_entry_t *e) {
+    if (e->parent == users_home()) e->parent = FS_ROOT;
+}
+
 static int copy_entries(uint64_t address, uint64_t max, int count) {
     fs_entry_t *out = user(address, max * sizeof(fs_entry_t));
     if (!out) return 0;
-    for (int i = 0; i < count; i++) out[i] = *found[i];
-    return count;
+    int n = 0;
+    for (int i = 0; i < count && n < (int)max; i++) {
+        if (!own(found[i]->uid)) continue;
+        out[n] = *found[i];
+        hide_home(&out[n++]);
+    }
+    return n;
 }
 
 static int clamp(uint64_t max) { return max < FS_MAX_RECORDS ? (int)max : FS_MAX_RECORDS; }
@@ -80,38 +96,51 @@ static int64_t file_call(uint64_t number, uint64_t a, uint64_t b, uint64_t c, ui
     case SYS_FS_STATE: return fs_state();
     case SYS_FS_GET: {
         fs_entry_t *out = user(b, sizeof(*out));
-        const fs_entry_t *e = fs_get((uint32_t)a);
+        const fs_entry_t *e = own(a) ? fs_get((uint32_t)a) : NULL;
         if (!out || !e) return 0;
         *out = *e;
+        hide_home(out);
         return 1;
     }
-    case SYS_FS_LIST: return copy_entries(b, clamp(c), fs_list((uint32_t)a, found, clamp(c)));
-    case SYS_FS_TRASH: return copy_entries(a, clamp(b), fs_trash(found, clamp(b)));
-    case SYS_FS_VERSIONS: return copy_entries(b, clamp(c), fs_versions((uint32_t)a, found, clamp(c)));
+    case SYS_FS_LIST:
+        return own_dir(a) ? copy_entries(b, clamp(c), fs_list(real_dir(a), found, FS_MAX_RECORDS)) : 0;
+    case SYS_FS_TRASH: return copy_entries(a, clamp(b), fs_trash(found, FS_MAX_RECORDS));
+    case SYS_FS_VERSIONS:
+        return own(a) ? copy_entries(b, clamp(c), fs_versions((uint32_t)a, found, FS_MAX_RECORDS)) : 0;
     case SYS_FS_CREATE:
-        return user_string(b, name, FS_NAME) ? fs_create((uint32_t)a, name, (fs_type)(c == FS_DIR ? FS_DIR : FS_FILE)) : 0;
-    case SYS_FS_RENAME: return user_string(b, name, FS_NAME) && fs_rename((uint32_t)a, name);
-    case SYS_FS_DELETE: return fs_delete((uint32_t)a);
+        if (!own_dir(a) || !user_string(b, name, FS_NAME)) return 0;
+        return fs_create(real_dir(a), name, c == FS_DIR ? FS_DIR : FS_FILE);
+    case SYS_FS_RENAME: return own(a) && user_string(b, name, FS_NAME) && fs_rename((uint32_t)a, name);
+    case SYS_FS_DELETE: return own(a) && fs_delete((uint32_t)a);
     case SYS_FS_WRITE: {
         const void *data = user(b, c);
-        return data && c < 0x1000000 && fs_write((uint32_t)a, data, (uint32_t)c);
+        return own(a) && data && c < 0x1000000 && fs_write((uint32_t)a, data, (uint32_t)c);
     }
     case SYS_FS_READ: {
         void *data = user(b, c);
-        return data && c < 0x1000000 ? fs_read((uint32_t)a, data, (uint32_t)c) : -1;
+        return own(a) && data && c < 0x1000000 ? fs_read((uint32_t)a, data, (uint32_t)c) : -1;
     }
     case SYS_FS_FREE_NAME: {
         char *out = user(d, FS_NAME);
-        if (!out || !user_string(b, name, FS_NAME) || !user_string(c, ext, FS_NAME)) return 0;
-        fs_free_name((uint32_t)a, name, ext, out);
+        if (!own_dir(a) || !out || !user_string(b, name, FS_NAME) || !user_string(c, ext, FS_NAME)) return 0;
+        fs_free_name(real_dir(a), name, ext, out);
         return 1;
     }
-    case SYS_FS_RESTORE: return fs_restore((uint32_t)a);
-    case SYS_FS_EMPTY_TRASH: return fs_empty_trash();
-    case SYS_FS_REVERT: return fs_revert((uint32_t)a);
+    case SYS_FS_RESTORE: return own(a) && fs_restore_to((uint32_t)a, users_home());
+    case SYS_FS_EMPTY_TRASH: return fs_empty_trash_in(users_home());
+    case SYS_FS_REVERT: return own(a) && fs_revert((uint32_t)a);
     default: return -1;
     }
 }
+
+static int account_call(uint64_t number, uint64_t a, uint64_t b) {
+    char first[FIELD_SIZE], second[FIELD_SIZE];
+    if (!user_string(a, first, FIELD_SIZE) || !user_string(b, second, FIELD_SIZE)) return 0;
+    if (number == SYS_ADD_USER) return users_add(first, second) >= 0;
+    return users_set_password(first, second);
+}
+
+void syscall_reset(void) { current_dir = FS_ROOT; }
 
 void syscall(frame_t *f) {
     uint64_t number = f->rax, a = f->rdi, b = f->rsi, c = f->rdx, d = f->rcx, e = f->r8;
@@ -129,11 +158,23 @@ void syscall(frame_t *f) {
         }
         break;
     case SYS_GET_DIR:
-        if (current_dir && !fs_get(current_dir)) current_dir = FS_ROOT;
+        if (current_dir && (!own(current_dir) || !fs_get(current_dir))) current_dir = FS_ROOT;
         result = current_dir;
         break;
     case SYS_SET_DIR: current_dir = (uint32_t)a; break;
     case SYS_PANIC: panic_test(); break;
+    case SYS_SETTINGS: {
+        settings_t *out = user(a, sizeof(*out));
+        if (out) *out = session_settings();
+        break;
+    }
+    case SYS_SET_SETTINGS: {
+        const settings_t *in = user(a, sizeof(*in));
+        if (in) session_set(*in);
+        break;
+    }
+    case SYS_ADD_USER:
+    case SYS_SET_PASSWORD: result = account_call(number, a, b); break;
     default: result = file_call(number, a, b, c, d);
     }
     f->rax = (uint64_t)result;

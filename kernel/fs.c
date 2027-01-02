@@ -26,6 +26,16 @@ int fs_alive(const fs_entry_t *e) {
     return 0;
 }
 
+int fs_within(uint32_t uid, uint32_t dir) {
+    int slot = fs_state() == FS_OK ? fs_slot(uid) : -1;
+    for (int depth = 0; slot >= 0 && depth < FS_MAX_RECORDS; depth++) {
+        uint32_t parent = fs_entries[slot].parent;
+        if (parent == dir) return 1;
+        slot = fs_slot(parent);
+    }
+    return 0;
+}
+
 static int live_slot(uint32_t uid) {
     int slot = fs_state() == FS_OK ? fs_slot(uid) : -1;
     if (slot < 0 || fs_entries[slot].type == FS_VERSION || !fs_alive(&fs_entries[slot])) return -1;
@@ -97,6 +107,13 @@ int fs_rename(uint32_t uid, const char *name) {
     if (!compare(fs_entries[slot].name, name)) return 1;
     if (fs_name_taken(fs_entries[slot].parent, name)) return 0;
     set_name(&fs_entries[slot], name);
+    return fs_save_entry(slot);
+}
+
+int fs_move(uint32_t uid, uint32_t dir) {
+    int slot = live_slot(uid);
+    if (slot < 0 || uid == dir || fs_within(dir, uid) || fs_name_taken(dir, fs_entries[slot].name)) return 0;
+    fs_entries[slot].parent = dir;
     return fs_save_entry(slot);
 }
 

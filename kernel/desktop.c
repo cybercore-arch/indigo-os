@@ -1,6 +1,9 @@
 // Рабочий стол: значки, меню "Пуск", панель задач, курсор
 #include "clock.h"
 #include "gfx.h"
+#include "login.h"
+#include "session.h"
+#include "wallpaper.h"
 #include "notice.h"
 #include "layout.h"
 #include "screens.h"
@@ -8,17 +11,21 @@
 #include "version.h"
 #include "wm.h"
 
-#define ITEMS 6
+#define ITEMS 8
+#define ITEM_LOGOUT 6
+#define ITEM_OFF 7
 #define ITEM_H 38
-#define MENU_W 240
+#define MENU_W 280
 #define MENU_X 4
 #define STRIPE 30                    // цветная полоска слева в меню
 #define TRAY_W 124
-#define ICONS 5
+#define ICONS 6
 #define ICON_STEP 92
 
-static const char *MENU[ITEMS] = {"Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Выключить"};
-static const app_id MENU_APP[ITEMS - 1] = {APP_FILES, APP_MINES, APP_PAINT, APP_NOTES, APP_ABOUT};
+static const char *MENU[ITEMS] = {"Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Настройки",
+                                  "Сменить пользователя", "Выключить"};
+static const app_id MENU_APP[ICONS] = {APP_FILES, APP_MINES, APP_PAINT, APP_NOTES, APP_ABOUT,
+                                       APP_SETTINGS};
 
 static uint32_t shown_minute;
 static int mouse_x, mouse_y, was_left, was_right;
@@ -43,11 +50,16 @@ static void toggle_menu(void) {
 
 static void run_item(int item) {
     menu_open = 0;
-    if (item == ITEMS - 1) shut_down = 1;
+    if (item == ITEM_OFF) shut_down = 1;
+    else if (item == ITEM_LOGOUT) session_end();
     else wm_open(MENU_APP[item]);
 }
 
 static void click(int button) {
+    if (login_needed()) {
+        if (button == 1) login_click(mouse_x, mouse_y);
+        return;
+    }
     if (notice_click()) return;
     if (button == 1 && inside(4, gfx_height() - 35, 108, 31)) { toggle_menu(); return; }
     if (button == 1 && inside(gfx_width() - TRAY_W + 2, gfx_height() - 35, 48, 31)) { layout_toggle(); return; }
@@ -65,6 +77,7 @@ static void click(int button) {
 
 static void key(int k) {
     if (k == KEY_LAYOUT) return;                     // только перерисовать значок
+    if (login_needed()) { login_key(k); return; }
     if (k == KEY_WIN) { toggle_menu(); return; }
     if (!menu_open) { wm_key(k); return; }
     if (k == KEY_UP) selected = (selected + ITEMS - 1) % ITEMS;
@@ -116,12 +129,13 @@ static void draw_tray(int w, int h) {
 static void draw_menu(void) {
     int top = menu_top();
     gfx_bevel(MENU_X, top, MENU_W, menu_height(), 0);
-    gfx_gradient(MENU_X + 3, top + 3, STRIPE, menu_height() - 6, THEME_ACCENT, THEME_ACCENT2);
+    gfx_gradient(MENU_X + 3, top + 3, STRIPE, menu_height() - 6, theme->accent, theme->accent2);
     gfx_logo(MENU_X + 6, top + menu_height() - 32, 24, 1);
     for (int i = 0; i < ITEMS; i++) {
         int y = top + 4 + i * ITEM_H, x = MENU_X + STRIPE + 6;
-        if (i == selected) gfx_fill(x - 2, y, MENU_W - STRIPE - 8, ITEM_H, THEME_ACCENT);
-        gfx_icon(x + 4, y + 3, i == ITEMS - 1 ? ICON_POWER : wm_icon(MENU_APP[i]), 32);
+        if (i == selected) gfx_fill(x - 2, y, MENU_W - STRIPE - 8, ITEM_H, theme->accent);
+        gfx_icon(x + 4, y + 3, i == ITEM_OFF ? ICON_POWER
+                 : i == ITEM_LOGOUT ? ICON_ABOUT : wm_icon(MENU_APP[i]), 32);
         gfx_text(x + 46, y + 4, MENU[i], i == selected ? THEME_LIGHT : THEME_TEXT, FONT_BIG);
     }
 }
@@ -134,7 +148,13 @@ void desktop_draw(void) {
         gfx_text_center(0, h / 2 - 16, w, text, 0xFF9E2C, FONT_BIG);
         return;
     }
-    gfx_fill(0, 0, w, h, THEME_DESKTOP);
+    if (login_needed()) {
+        menu_open = 0;
+        login_draw();
+        cursor_draw(mouse_x, mouse_y);
+        return;
+    }
+    wallpaper_draw(session_settings().wallpaper);
     gfx_text(w - gfx_text_width(OS_NAME, FONT_BIG) - 16, h - 78, OS_NAME, THEME_LIGHT, FONT_BIG);
     for (int i = 0; i < ICONS; i++) {
         int y = 12 + i * ICON_STEP;
@@ -148,7 +168,7 @@ void desktop_draw(void) {
     gfx_bevel(4, h - 35, 108, 31, menu_open);
     gfx_logo(11, h - 32, 24, 1);
     gfx_text(44, h - 35, "Пуск", THEME_TEXT, FONT_BOLD);
-    wm_draw_taskbar(120);
+    wm_draw_taskbar(120, w - TRAY_W - 124);
     draw_tray(w, h);
     if (menu_open) draw_menu();
     notice_draw();

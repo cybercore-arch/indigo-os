@@ -19,6 +19,19 @@ uint32_t sys_current_dir(void) { return (uint32_t)CALL(SYS_GET_DIR, 0, 0, 0, 0);
 void sys_set_dir(uint32_t dir) { CALL(SYS_SET_DIR, dir, 0, 0, 0); }
 void sys_panic_test(void) { CALL(SYS_PANIC, 0, 0, 0, 0); }
 
+settings_t sys_settings(void) {
+    settings_t s = {0};
+    CALL(SYS_SETTINGS, &s, 0, 0, 0);
+    return s;
+}
+void sys_set_settings(settings_t s) { CALL(SYS_SET_SETTINGS, &s, 0, 0, 0); }
+int sys_add_user(const char *name, const char *password) {
+    return (int)CALL(SYS_ADD_USER, name, password, 0, 0);
+}
+int sys_set_password(const char *old, const char *new) {
+    return (int)CALL(SYS_SET_PASSWORD, old, new, 0, 0);
+}
+
 static fs_entry_t copies[FS_MAX_RECORDS];       // сюда ядро кладёт списки
 
 fs_status fs_state(void) { return (fs_status)CALL(SYS_FS_STATE, 0, 0, 0, 0); }

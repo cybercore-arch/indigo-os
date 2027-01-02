@@ -10,7 +10,7 @@
 
 static struct { int x, y, open, minimized, placed; } win[APP_COUNT];
 static int order[APP_COUNT], count;             // снизу вверх, только открытые
-static int taskbar_x;
+static int taskbar_x, task_w = TASK_W;
 
 typedef enum { GRAB_NONE, GRAB_TITLE, GRAB_CONTENT } grab_t;
 static grab_t grab;
@@ -59,13 +59,18 @@ void wm_remove(app_id id) {
     if (grab_id == (int)id) grab = GRAB_NONE;
 }
 
+void wm_reset(void) {
+    for (int id = 0; id < APP_COUNT; id++) win[id].placed = 0;
+}
+
 void wm_open(app_id id) {
     proc_start(id);
     wm_raise(id);
 }
 
 icon_id wm_icon(app_id id) {
-    static const icon_id ICON[APP_COUNT] = {ICON_MINES, ICON_PAINT, ICON_NOTES, ICON_ABOUT, ICON_FOLDER};
+    static const icon_id ICON[APP_COUNT] = {ICON_MINES, ICON_PAINT, ICON_NOTES, ICON_ABOUT, ICON_FOLDER,
+                                           ICON_SETTINGS};
     return ICON[id];
 }
 
@@ -88,7 +93,7 @@ void wm_draw_windows(void) {
         int x = win[id].x, y = win[id].y, w = outer_w(id);
         gfx_bevel(x, y, w, outer_h(id), 0);
         gfx_gradient(x + BORDER, y + BORDER, w - 2 * BORDER, TITLE_H - 2,
-                     id == top ? THEME_ACCENT : THEME_SHADOW, id == top ? THEME_ACCENT2 : THEME_FACE);
+                     id == top ? theme->accent : THEME_SHADOW, id == top ? theme->accent2 : THEME_FACE);
         gfx_icon(x + 10, y + 10, wm_icon(id), 16);
         gfx_text(x + 32, y + 2, p->title, THEME_LIGHT, FONT_BOLD);
         draw_button(x + w - 56, y + 6, 0);
@@ -97,16 +102,18 @@ void wm_draw_windows(void) {
     }
 }
 
-// кнопки на панели идут в постоянном порядке, а не по глубине окон
-void wm_draw_taskbar(int x) {
+// кнопки на панели идут в постоянном порядке, а не по глубине окон;
+// чем их больше, тем они уже
+void wm_draw_taskbar(int x, int room) {
     taskbar_x = x;
+    task_w = count && room / count - 4 < TASK_W ? room / count - 4 : TASK_W;
     int top = focused(), h = gfx_height();
     for (int id = 0; id < APP_COUNT; id++) {
         if (!win[id].open) continue;
-        gfx_bevel(x, h - 35, TASK_W, 31, id == top);
-        gfx_icon(x + 8, h - 27, wm_icon(id), 16);
-        gfx_text(x + 30, h - 27, proc_get(id)->title, THEME_TEXT, FONT_SMALL);
-        x += TASK_W + 4;
+        gfx_bevel(x, h - 35, task_w, 31, id == top);
+        gfx_icon(x + 6, h - 27, wm_icon(id), 16);
+        gfx_text(x + 26, h - 27, proc_get(id)->title, THEME_TEXT, FONT_SMALL);
+        x += task_w + 4;
     }
 }
 
@@ -114,12 +121,12 @@ static int taskbar_click(int px, int py) {
     int x = taskbar_x, h = gfx_height();
     for (int id = 0; id < APP_COUNT; id++) {
         if (!win[id].open) continue;
-        if (inside(px, py, x, h - 35, TASK_W, 31)) {
+        if (inside(px, py, x, h - 35, task_w, 31)) {
             if (id == focused()) win[id].minimized = 1;
             else wm_raise(id);
             return 1;
         }
-        x += TASK_W + 4;
+        x += task_w + 4;
     }
     return 0;
 }

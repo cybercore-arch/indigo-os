@@ -72,8 +72,16 @@ def picture(d):
     d.ellipse([19, 10, 23, 14], fill=GOLD)
 
 
+def settings(d):
+    for a, b in [((15, 1), (15, 30)), ((1, 15), (30, 15)), ((5, 5), (26, 26)), ((26, 5), (5, 26))]:
+        d.line([a, b], fill=SILVER, width=5)
+    d.ellipse([5, 5, 26, 26], fill=SILVER, outline=OUT)
+    d.ellipse([10, 10, 21, 21], fill=INDIGO, outline=OUT)
+    d.rectangle([13, 13, 15, 15], fill=LAV)
+
+
 ICONS = [('FOLDER', folder), ('MINES', mines), ('PAINT', paint), ('NOTES', notes),
-         ('ABOUT', about), ('POWER', power), ('TEXT', text_file), ('PICTURE', picture)]
+         ('ABOUT', about), ('POWER', power), ('TEXT', text_file), ('PICTURE', picture), ('SETTINGS', settings)]
 
 
 def draw(paint_icon, size):

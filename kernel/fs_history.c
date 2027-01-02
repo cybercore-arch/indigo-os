@@ -90,11 +90,13 @@ int fs_versions(uint32_t file, const fs_entry_t **out, int max) {
 }
 
 // если папки уже нет, возвращаем в корень; если имя занято - даём похожее
-int fs_restore(uint32_t uid) {
+int fs_restore(uint32_t uid) { return fs_restore_to(uid, FS_ROOT); }
+
+int fs_restore_to(uint32_t uid, uint32_t fallback) {
     int slot = fs_state() == FS_OK ? fs_slot(uid) : -1;
     if (slot < 0 || !in_trash(&fs_entries[slot], 0)) return 0;
     fs_entry_t *e = &fs_entries[slot];
-    if (e->parent != FS_ROOT && !fs_get(e->parent)) e->parent = FS_ROOT;
+    if (e->parent != FS_ROOT && !fs_get(e->parent)) e->parent = fallback;
     if (fs_name_taken(e->parent, e->name)) {
         char stem[FS_NAME], ext[FS_NAME] = "", name[FS_NAME];
         int dot = -1, n = 0;
@@ -109,6 +111,14 @@ int fs_restore(uint32_t uid) {
     }
     e->deleted = 0;
     return fs_save_entry(slot);
+}
+
+int fs_empty_trash_in(uint32_t dir) {
+    if (fs_state() != FS_OK) return 0;
+    for (int i = 0; i < FS_MAX_RECORDS; i++)
+        if (fs_entries[i].type && in_trash(&fs_entries[i], 0) && fs_within(fs_entries[i].uid, dir)
+            && !purge(i)) return 0;
+    return 1;
 }
 
 int fs_empty_trash(void) {

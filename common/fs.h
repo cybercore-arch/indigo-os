@@ -42,3 +42,9 @@ int fs_restore(uint32_t uid);
 int fs_empty_trash(void);
 int fs_versions(uint32_t file, const fs_entry_t **out, int max);
 int fs_revert(uint32_t version);      // вернуть версию; то, что было, тоже сохранится
+
+// это нужно только ядру, чтобы разделять пользователей
+int fs_within(uint32_t uid, uint32_t dir);          // лежит ли внутри папки (и корзина, и версии)
+int fs_move(uint32_t uid, uint32_t dir);
+int fs_restore_to(uint32_t uid, uint32_t fallback);  // если прежней папки нет - в fallback
+int fs_empty_trash_in(uint32_t dir);

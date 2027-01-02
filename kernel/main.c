@@ -3,6 +3,7 @@
 #include <limine.h>
 #include "fs.h"
 #include "gfx.h"
+#include "users.h"
 #include "interrupts.h"
 #include "log.h"
 #include "pmm.h"
@@ -65,6 +66,7 @@ void kmain(void) {
         timer_wait_ms(120);
     }
     fs_mount();
+    users_load();
     irq_disable();
     input_init();
     proc_init();

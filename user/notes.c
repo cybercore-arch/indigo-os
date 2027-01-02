@@ -124,7 +124,7 @@ static void draw(int ox, int oy) {
     gfx_sunken(ox + 4, oy + TEXT_Y, LINE_W + 16, ROWS * 18 + 8, THEME_LIGHT);
     for (int i = 0; i < ROWS; i++)
         gfx_text(ox + 12, oy + TEXT_Y + 4 + i * 18, text[i], THEME_TEXT, FONT_SMALL);
-    gfx_fill(ox + 12 + gfx_text_width(text[row], FONT_SMALL), oy + TEXT_Y + 4 + row * 18, 2, 16, THEME_ACCENT);
+    gfx_fill(ox + 12 + gfx_text_width(text[row], FONT_SMALL), oy + TEXT_Y + 4 + row * 18, 2, 16, theme->accent);
     gfx_text(ox + 8, oy + TEXT_Y + ROWS * 18 + 12, message, THEME_TEXT, FONT_SMALL);
 }
 

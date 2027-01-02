@@ -7,10 +7,11 @@ LINK = -nostdlib -static -z max-page-size=0x1000 -z noexecstack
 HEADERS = $(wildcard common/*.h kernel/*.h user/*.h)
 LIMINE = build/limine
 
-PROGRAMS = mines paint notes about files
+PROGRAMS = mines paint notes about files settings
 ELF = $(PROGRAMS:%=build/user/%.elf)
 SHARED = build/user/runtime.o build/user/sys.o build/user/ui.o build/user/random.o \
-         build/user/common/gfx.o build/user/common/utf8.o build/user/common/libc.o
+         build/user/common/gfx.o build/user/common/utf8.o build/user/common/libc.o \
+         build/user/common/theme.o build/user/common/field.o
 OBJ = $(patsubst kernel/%.c,build/kernel/%.o,$(wildcard kernel/*.c)) \
       $(patsubst common/%.c,build/common/%.o,$(wildcard common/*.c)) \
       build/kernel/isr.o build/kernel/programs.o

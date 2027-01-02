@@ -6,7 +6,9 @@
 #include "utf8.h"
 
 static uint32_t *back;
-static int width, height;
+static int width, height, fonts;
+
+void gfx_set_fonts(int set) { fonts = set; }
 
 void gfx_target(uint32_t *pixels, int w, int h) {
     back = pixels;
@@ -97,7 +99,7 @@ static void blend(int x, int y, uint32_t color, uint32_t a) {
 }
 
 void gfx_text(int x, int y, const char *s, uint32_t color, font_id id) {
-    const font_t *font = &FONTS[id];
+    const font_t *font = &FONTS[fonts][id];
     while (*s) {
         const glyph_t *g = glyph(font, next_code(&s));
         const uint8_t *alpha = font->alpha + g->offset;
@@ -109,7 +111,7 @@ void gfx_text(int x, int y, const char *s, uint32_t color, font_id id) {
 }
 
 int gfx_text_width(const char *s, font_id id) {
-    const font_t *font = &FONTS[id];
+    const font_t *font = &FONTS[fonts][id];
     int w = 0;
     while (*s) w += glyph(font, next_code(&s))->advance;
     return w;

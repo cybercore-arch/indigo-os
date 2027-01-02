@@ -18,5 +18,5 @@ void boot_screen_draw(int percent) {
     gfx_fill(x, y, bar_w, 28, THEME_BOOT_FG);
     gfx_fill(x + 2, y + 2, bar_w - 4, 24, THEME_LIGHT);
     for (int i = 0; i < percent / 5; i++)          // 20 пиксельных "кирпичиков"
-        gfx_fill(x + 4 + i * 20, y + 4, 16, 20, THEME_ACCENT);
+        gfx_fill(x + 4 + i * 20, y + 4, 16, 20, theme->accent);
 }

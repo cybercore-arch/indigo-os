@@ -18,3 +18,6 @@ typedef struct {
     const glyph_t *glyphs;
     const uint8_t *alpha;       // прозрачность точек, 0..255
 } font_t;
+
+// номер набора (пиксельный, гладкий, терминал) и начертания
+extern const font_t FONTS[3][FONT_COUNT];

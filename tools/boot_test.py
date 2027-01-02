@@ -37,9 +37,17 @@ def check(name, condition):
     if not condition:
         failed.append(name)
 
+def type_text(text):
+    for letter in text:
+        send('sendkey ' + letter, 0.2)
+
 time.sleep(20)
+type_text('ivan')                         # первый запуск: имя и пароль
+send('sendkey ret')
+type_text('1234')
+send('sendkey ret', 4)
 start = shot('desktop.ppm')
-check('рабочий стол', start(700, 300) == '2e1a6e')
+check('после создания пользователя - рабочий стол', start(700, 300) == '2e1a6e')
 def cpu_load(seconds):                   # доля одного ядра, которую ест эмулятор
     def used():
         with open('/proc/%d/stat' % qemu.pid) as f:
@@ -132,6 +140,13 @@ check('заметка записана на диск', 'helloпривет'.encod
 
 qemu = boot()                           # вторая загрузка с тем же диском
 time.sleep(20)
+check('после перезагрузки просит войти', shot('login.ppm')(200, 600) == '2e1a6e')
+type_text('1111')                         # неверный пароль не пускает
+send('sendkey ret', 4)
+check('неверный пароль не пускает', shot('wrong.ppm')(100, 742) == '2e1a6e')
+type_text('1234')
+send('sendkey ret', 4)
+check('верный пароль пускает', shot('in.ppm')(100, 742) != '2e1a6e')
 position[:] = [0, 0]
 for _ in range(16):
     send('mouse_move -100 -100', 0.1)
@@ -159,7 +174,16 @@ click(569, 418)
 click(569, 418)
 check('экран ошибки', shot('panic.ppm')(20, 20) == '1e0f5c')
 send('sendkey ret', 20)
-check('после Enter перезагрузка', shot('again.ppm')(700, 300) == '2e1a6e')
+again = shot('again.ppm')
+check('после Enter перезагрузка', again(700, 300) == '2e1a6e' and again(100, 742) == '2e1a6e')
+type_text('1234')
+send('sendkey ret', 4)
+position[:] = [0, 0]
+for _ in range(16):
+    send('mouse_move -100 -100', 0.1)
+click(56, 500)                            # "Настройки": тема "Море"
+click(405, 178)
+check('тема меняется', shot('theme.ppm')(900, 600) == '0e4f6e')
 send('quit')
 qemu.wait(timeout=20)
 with open('serial.log', errors='replace') as log:
