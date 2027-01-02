@@ -29,7 +29,12 @@ indigo.iso: build/indigo.elf boot/limine.conf | $(LIMINE)
 		--protective-msdos-label build/iso -o $@
 	$(LIMINE)/limine bios-install $@
 
+test:
+	@mkdir -p build
+	$(CC) -g -Wall -Wextra -fsanitize=address,undefined -Ikernel tests/fs_test.c kernel/fs.c -o build/fs_test
+	build/fs_test
+
 clean:
 	rm -rf build indigo.iso
 
-.PHONY: all clean
+.PHONY: all clean test

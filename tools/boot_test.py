@@ -1,9 +1,20 @@
-"""Запускает ISO в QEMU, двигает мышь, жмёт клавиши и проверяет картинку."""
+"""Запускает ISO в QEMU с пустым диском, работает мышью и клавиатурой, проверяет картинку.
+
+В конце перезагружает машину и смотрит, что сохранённый файл остался на диске.
+"""
 import subprocess, sys, time
 
-qemu = subprocess.Popen(['qemu-system-x86_64', '-M', 'q35', '-m', '256', '-cdrom', sys.argv[1],
-                         '-display', 'none', '-monitor', 'stdio'],
-                        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+with open('disk.img', 'wb') as disk:
+    disk.truncate(32 * 1024 * 1024)
+
+def start():
+    # -M pc: там диск сидит на обычном IDE, как в VirtualBox
+    return subprocess.Popen(['qemu-system-x86_64', '-M', 'pc', '-m', '256', '-cdrom', sys.argv[1],
+                             '-drive', 'file=disk.img,format=raw,if=ide', '-boot', 'd',
+                             '-display', 'none', '-monitor', 'stdio'],
+                            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+
+qemu = start()
 
 def send(command, pause=0.4):
     qemu.stdin.write(command + '\n')
@@ -83,11 +94,31 @@ click(56, 314)                           # Блокнот
 for letter in 'hello':
     send('sendkey ' + letter, 0.2)
 note = shot('notes.ppm')
-check('Блокнот печатает', any(note(x, y) == '000000' for x in range(236, 280) for y in range(222, 238)))
+check('Блокнот печатает', any(note(x, y) == '000000' for x in range(236, 280) for y in range(254, 270)))
 
 send('sendkey meta_l', 1)
 check('клавиша Win открывает меню', shot('win.ppm')(200, 600) == 'c0c0c0')
 
+send('sendkey esc', 1)
+click(334, 230)                          # "Сохранить" в Блокноте
+shot('saved.ppm')
+
+send('quit')
+qemu.wait(timeout=20)
+with open('disk.img', 'rb') as disk:
+    data = disk.read(2 * 1024 * 1024)
+check('диск размечен', data[:8] == b'INDIGOF1')
+check('заметка записана на диск', b'hello' in data and 'Заметка.txt'.encode() in data)
+
+qemu = start()                           # вторая загрузка с тем же диском
+time.sleep(20)
+position[:] = [0, 0]
+for _ in range(16):
+    send('mouse_move -100 -100', 0.1)
+click(56, 40)                            # значок Проводника
+explorer = shot('explorer.ppm')
+check('Проводник видит файл после перезагрузки',
+      any(explorer(x, y) == '000000' for x in range(230, 320) for y in range(222, 240)))
 send('quit')
 qemu.wait(timeout=20)
 sys.exit(1 if failed else 0)

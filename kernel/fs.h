@@ -1,0 +1,30 @@
+// IndigoFS: своя простая файловая система с папками.
+// Файлы и папки называются по номеру (uid), который никогда не повторяется.
+#pragma once
+#include <stdint.h>
+
+#define FS_ROOT 0
+#define FS_NAME 47                    // байт на имя вместе с нулём в конце
+#define FS_MAX_FILES 256
+
+typedef enum { FS_OK, FS_NO_DISK, FS_FOREIGN, FS_ERROR } fs_status;
+typedef enum { FS_FILE = 1, FS_DIR = 2 } fs_type;
+
+typedef struct {
+    uint32_t uid, parent, first, size;
+    uint8_t type;                     // 0 - запись свободна
+    char name[FS_NAME];
+} fs_entry_t;                         // 64 байта, так же лежит на диске
+
+fs_status fs_mount(void);             // пустой диск размечает, чужой не трогает
+fs_status fs_state(void);
+
+const fs_entry_t *fs_get(uint32_t uid);                          // NULL, если такого нет
+int fs_list(uint32_t dir, const fs_entry_t **out, int max);      // сначала папки, по алфавиту
+uint32_t fs_create(uint32_t dir, const char *name, fs_type type);   // uid или 0
+int fs_rename(uint32_t uid, const char *name);
+int fs_delete(uint32_t uid);                                     // папка должна быть пустой
+int fs_write(uint32_t uid, const void *data, uint32_t size);
+int fs_read(uint32_t uid, void *buf, uint32_t max);              // сколько байт или -1
+// "Имя.txt", а если занято - "Имя 2.txt" и так далее
+void fs_free_name(uint32_t dir, const char *stem, const char *ext, char out[FS_NAME]);

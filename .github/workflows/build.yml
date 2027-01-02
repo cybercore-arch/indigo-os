@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y xorriso qemu-system-x86
+      - name: File system tests
+        run: make test
       - name: Build ISO
         run: make
       - name: Boot test in QEMU (mouse and keyboard)

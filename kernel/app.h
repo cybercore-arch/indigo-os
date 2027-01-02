@@ -1,5 +1,6 @@
 // Что должна уметь программа, чтобы жить в окне. Координаты - внутри окна.
 #pragma once
+#include <stdint.h>
 
 typedef struct {
     const char *title;
@@ -13,3 +14,9 @@ typedef struct {
 } app_t;
 
 extern const app_t app_mines, app_paint, app_notes, app_about, app_files;
+
+// связь между программами: Проводник открывает файлы в Блокноте и Paint
+uint32_t files_current_dir(void);       // туда сохраняются новые файлы
+void notes_open_file(uint32_t uid);
+int paint_is_picture(uint32_t uid);
+void paint_open_file(uint32_t uid);

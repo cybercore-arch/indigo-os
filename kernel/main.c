@@ -1,6 +1,7 @@
 // Точка входа ядра Indigo OS
 #include <stddef.h>
 #include <limine.h>
+#include "fs.h"
 #include "gfx.h"
 #include "screens.h"
 #include "timer.h"
@@ -38,6 +39,7 @@ void kmain(void) {
         gfx_present();
         timer_wait_ms(120);
     }
+    fs_mount();
     input_init();
     desktop_init();
     desktop_draw();

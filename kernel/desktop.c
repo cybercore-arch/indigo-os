@@ -2,6 +2,7 @@
 #include "gfx.h"
 #include "screens.h"
 #include "theme.h"
+#include "version.h"
 #include "wm.h"
 
 #define ITEMS 6
@@ -118,7 +119,7 @@ void desktop_draw(void) {
         return;
     }
     gfx_fill(0, 0, w, h, THEME_DESKTOP);
-    gfx_text(w - gfx_text_width("Indigo OS 0.3", FONT_BIG) - 16, h - 78, "Indigo OS 0.3", THEME_LIGHT, FONT_BIG);
+    gfx_text(w - gfx_text_width(OS_NAME, FONT_BIG) - 16, h - 78, OS_NAME, THEME_LIGHT, FONT_BIG);
     for (int i = 0; i < ICONS; i++) {
         int y = 12 + i * ICON_STEP;
         draw_icon(i, 56, y);
