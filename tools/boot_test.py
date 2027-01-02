@@ -2,7 +2,7 @@
 
 В конце перезагружает машину и смотрит, что сохранённый файл остался на диске.
 """
-import subprocess, sys, time
+import os, subprocess, sys, time
 
 with open('disk.img', 'wb') as disk:
     disk.truncate(32 * 1024 * 1024)
@@ -40,6 +40,18 @@ def check(name, condition):
 time.sleep(20)
 start = shot('desktop.ppm')
 check('рабочий стол', start(700, 300) == '2e1a6e')
+def cpu_load(seconds):                   # доля одного ядра, которую ест эмулятор
+    def used():
+        with open('/proc/%d/stat' % qemu.pid) as f:
+            fields = f.read().rsplit(')', 1)[1].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf('SC_CLK_TCK')
+    before = used()
+    time.sleep(seconds)
+    return (used() - before) / seconds
+
+load = cpu_load(10)
+print('загрузка процессора в простое: %d%%' % (load * 100))
+check('процессор отдыхает', load < 0.5)
 check('курсор в центре', start(512, 384) == '000000' and start(513, 386) == 'ffffff')
 
 # курсор в левый нижний угол, потом на кнопку "Пуск"
@@ -122,6 +134,13 @@ click(56, 40)                            # значок Проводника
 explorer = shot('explorer.ppm')
 check('Проводник видит файл после перезагрузки',
       any(explorer(x, y) == '000000' for x in range(230, 320) for y in range(222, 240)))
+
+click(56, 408)                           # "О системе" и кнопка проверки, два щелчка
+click(569, 384)
+click(569, 384)
+check('экран ошибки', shot('panic.ppm')(20, 20) == '1e0f5c')
+send('sendkey ret', 20)
+check('после Enter перезагрузка', shot('again.ppm')(700, 300) == '2e1a6e')
 send('quit')
 qemu.wait(timeout=20)
 sys.exit(1 if failed else 0)

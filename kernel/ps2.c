@@ -1,11 +1,28 @@
-// Драйвер контроллера PS/2: порт 0x60 данные, порт 0x64 команды и состояние
+// Драйвер контроллера PS/2: порт 0x60 данные, порт 0x64 команды и состояние.
+// Байты приходят по прерываниям и ждут в очереди, пока до них дойдёт основной цикл.
 #include <stdint.h>
 #include "input.h"
+#include "interrupts.h"
 #include "io.h"
 #include "layout.h"
 
 #define PS2_DATA 0x60
 #define PS2_CMD  0x64
+#define QUEUE 1024
+
+static struct { uint8_t value, mouse; } queue[QUEUE];
+static volatile unsigned head, tail;
+
+static void receive(void) {
+    uint8_t status;
+    while ((status = inb(PS2_CMD)) & 1) {
+        uint8_t value = inb(PS2_DATA);
+        if (head - tail == QUEUE) continue;          // переполнение: байт теряем
+        queue[head % QUEUE].value = value;
+        queue[head % QUEUE].mouse = (status & 0x20) != 0;
+        head++;
+    }
+}
 
 static void wait_write(void) {
     for (int i = 0; i < 100000 && (inb(PS2_CMD) & 2); i++) { }
@@ -37,8 +54,8 @@ void input_init(void) {
 
     command(0x20);                           // прочитать настройки
     uint8_t config = wait_read() ? inb(PS2_DATA) : 0;
-    config &= ~(0x01 | 0x02 | 0x10 | 0x20);  // без прерываний, тактирование включено
-    config |= 0x40;                          // перевод кодов клавиш в набор 1
+    config &= ~(0x10 | 0x20);                // тактирование включено
+    config |= 0x01 | 0x02 | 0x40;            // прерывания, коды клавиш в наборе 1
     command(0x60);
     data(config);
 
@@ -48,6 +65,10 @@ void input_init(void) {
     to_mouse(0xF4);                          // начать присылать движения
     data(0xF4);                              // включить клавиатуру
     if (wait_read()) inb(PS2_DATA);
+
+    flush();                                 // иначе старый байт заблокирует прерывания
+    irq_install(IRQ_KEYBOARD, receive);
+    irq_install(IRQ_MOUSE, receive);
 }
 
 static event_t keyboard_byte(uint8_t code) {
@@ -100,10 +121,14 @@ static event_t mouse_byte(uint8_t value) {
     return e;
 }
 
+int input_pending(void) { return head != tail; }
+
 event_t input_poll(void) {
-    event_t none = {0};
-    uint8_t status = inb(PS2_CMD);
-    if (!(status & 1)) return none;
-    uint8_t value = inb(PS2_DATA);
-    return (status & 0x20) ? mouse_byte(value) : keyboard_byte(value);
+    while (input_pending()) {
+        uint8_t value = queue[tail % QUEUE].value, mouse = queue[tail % QUEUE].mouse;
+        tail++;
+        event_t e = mouse ? mouse_byte(value) : keyboard_byte(value);
+        if (e.type != EVENT_NONE) return e;
+    }
+    return (event_t){0};
 }

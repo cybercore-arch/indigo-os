@@ -1,4 +1,4 @@
-// Клавиатура и мышь (контроллер PS/2). Пока без прерываний: опрашиваем в цикле.
+// Клавиатура и мышь (контроллер PS/2). Работает по прерываниям.
 #pragma once
 
 typedef enum { EVENT_NONE, EVENT_KEY, EVENT_MOUSE } event_type;
@@ -13,5 +13,6 @@ typedef struct {
     int left, right;         // нажаты ли кнопки мыши
 } event_t;
 
-void input_init(void);
+void input_init(void);       // вызывать при выключенных прерываниях
+int input_pending(void);     // есть ли что разбирать
 event_t input_poll(void);    // EVENT_NONE, если нового ничего нет

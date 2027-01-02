@@ -1,3 +1,3 @@
 // Версия системы
 #pragma once
-#define OS_NAME "Indigo OS 0.6"
+#define OS_NAME "Indigo OS 0.7"

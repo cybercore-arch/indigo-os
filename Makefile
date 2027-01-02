@@ -2,12 +2,17 @@ CFLAGS = -std=gnu11 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector -fno-p
          -m64 -march=x86-64 -mno-80387 -mno-mmx -mno-sse -mno-sse2 -mno-red-zone -mcmodel=kernel \
          -Ivendor/limine
 SRC = $(wildcard kernel/*.c)
-OBJ = $(SRC:kernel/%.c=build/%.o)
+ASM = $(wildcard kernel/*.S)
+OBJ = $(SRC:kernel/%.c=build/%.o) $(ASM:kernel/%.S=build/%.o)
 LIMINE = build/limine
 
 all: indigo.iso
 
 build/%.o: kernel/%.c $(wildcard kernel/*.h)
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/%.o: kernel/%.S
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 

@@ -3,6 +3,7 @@
 #include <limine.h>
 #include "fs.h"
 #include "gfx.h"
+#include "interrupts.h"
 #include "screens.h"
 #include "timer.h"
 
@@ -34,13 +35,18 @@ void kmain(void) {
     if (fb->bpp != 32) halt();
     gfx_init(fb->address, (int)fb->width, (int)fb->height, (int)fb->pitch);
 
+    interrupts_init();
+    timer_init();
+    irq_enable();
     for (int percent = 0; percent <= 100; percent += 5) {
         boot_screen_draw(percent);
         gfx_present();
         timer_wait_ms(120);
     }
     fs_mount();
+    irq_disable();
     input_init();
+    irq_enable();
     desktop_init();
     desktop_draw();
     gfx_present();
@@ -55,6 +61,9 @@ void kmain(void) {
             desktop_draw();
             gfx_present();
         }
-        __asm__ volatile("pause");
+        // делать нечего: процессор спит до следующего прерывания
+        irq_disable();
+        if (input_pending()) irq_enable();
+        else irq_wait();
     }
 }
