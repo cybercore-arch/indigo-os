@@ -1,9 +1,12 @@
-// Оконный менеджер: порядок окон, перетаскивание, сворачивание, панель задач
+// Оконный менеджер: порядок окон, перетаскивание, сворачивание, панель задач.
+// Сами окна рисуют программы, здесь только рамки и расстановка.
 #pragma once
+#include "abi.h"
 
-typedef enum { WIN_MINES, WIN_PAINT, WIN_NOTES, WIN_ABOUT, WIN_FILES, WIN_COUNT } win_id;
-
-void wm_open(win_id id);                        // открыть или вытащить наверх
+void wm_open(app_id id);                        // запустить программу или вытащить наверх
+void wm_add(app_id id, int x, int y);           // программа создала окно
+void wm_remove(app_id id);
+void wm_raise(app_id id);
 void wm_draw_windows(void);
 void wm_draw_taskbar(int x);                    // кнопки окон начиная с x
 int wm_mouse_down(int x, int y, int button);    // 1, если щелчок попал в окно или его кнопку

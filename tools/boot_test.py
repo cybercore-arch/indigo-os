@@ -11,7 +11,7 @@ def boot():
     # -M pc: там диск сидит на обычном IDE, как в VirtualBox
     return subprocess.Popen(['qemu-system-x86_64', '-M', 'pc', '-m', '256', '-cdrom', sys.argv[1],
                              '-drive', 'file=disk.img,format=raw,if=ide', '-boot', 'd',
-                             '-display', 'none', '-monitor', 'stdio'],
+                             '-serial', 'file:serial.log', '-display', 'none', '-monitor', 'stdio'],
                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
 
 qemu = boot()
@@ -110,6 +110,11 @@ check('Блокнот печатает', any(note(x, y) == '000000' for x in ran
 
 send('sendkey meta_l', 1)
 check('клавиша Win открывает меню', shot('win.ppm')(200, 600) == 'c0c0c0')
+send('sendkey esc', 1)
+busy = cpu_load(5)
+print('загрузка с четырьмя программами: %d%%' % (busy * 100))
+check('ждущие программы не грузят процессор', busy < 0.5)
+send('sendkey meta_l', 1)
 
 send('sendkey esc', 1)                   # закрыть меню "Пуск"
 send('sendkey alt-shift', 0.5)            # русская раскладка
@@ -135,12 +140,28 @@ explorer = shot('explorer.ppm')
 check('Проводник видит файл после перезагрузки',
       any(explorer(x, y) == '000000' for x in range(230, 320) for y in range(222, 240)))
 
-click(56, 408)                           # "О системе" и кнопка проверки, два щелчка
+click(260, 232)                          # два щелчка по заметке открывают Блокнот
+click(260, 232)
+check('Проводник открывает файл в Блокноте', shot('open.ppm')(560, 190) == '4b0082')
+click(634, 198)                          # крестик Блокнота
+
+click(56, 408)                           # "О системе": роняем саму программу
 click(569, 384)
-click(569, 384)
+crash = shot('crash.ppm')
+check('упавшая программа закрыта с сообщением', crash(330, 312) == '4b0082' and crash(330, 340) == 'c0c0c0')
+click(800, 600)                          # закрыть сообщение
+send('sendkey meta_l', 1)
+check('система после этого работает', shot('alive.ppm')(200, 600) == 'c0c0c0')
+send('sendkey esc', 1)
+
+click(56, 408)                           # а теперь ошибка в ядре
+click(569, 418)
+click(569, 418)
 check('экран ошибки', shot('panic.ppm')(20, 20) == '1e0f5c')
 send('sendkey ret', 20)
 check('после Enter перезагрузка', shot('again.ppm')(700, 300) == '2e1a6e')
 send('quit')
 qemu.wait(timeout=20)
+with open('serial.log', errors='replace') as log:
+    print('--- журнал ядра ---\n' + log.read())
 sys.exit(1 if failed else 0)

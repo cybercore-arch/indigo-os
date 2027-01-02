@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "app.h"
 #include "gfx.h"
-#include "input.h"
+#include "keys.h"
 #include "random.h"
 #include "theme.h"
 
@@ -112,7 +112,7 @@ static void draw(int ox, int oy) {
         }
 }
 
-const app_t app_mines = {
+const app_t app = {
     .title = "Сапёр", .width = COLS * CELL, .height = HEADER + ROWS * CELL,
     .start_x = 150, .start_y = 60,
     .open = new_game, .draw = draw, .click = click, .key = key,

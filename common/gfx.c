@@ -4,15 +4,13 @@
 #include "theme.h"
 #include "utf8.h"
 
-static uint32_t back[GFX_MAX_W * GFX_MAX_H];
-static uint8_t *screen;
-static int width, height, pitch;
+static uint32_t *back;
+static int width, height;
 
-void gfx_init(void *framebuffer, int w, int h, int pitch_bytes) {
-    screen = framebuffer;
-    width = w > GFX_MAX_W ? GFX_MAX_W : w;
-    height = h > GFX_MAX_H ? GFX_MAX_H : h;
-    pitch = pitch_bytes;
+void gfx_target(uint32_t *pixels, int w, int h) {
+    back = pixels;
+    width = w;
+    height = h;
 }
 
 int gfx_width(void) { return width; }
@@ -98,9 +96,9 @@ void gfx_logo(int x, int y, int size, int scale) {
                 gfx_fill(x + col * scale, y + row * scale, scale, scale, LOGO_COLORS[px[row * n + col]]);
 }
 
-void gfx_present(void) {
-    for (int y = 0; y < height; y++) {
-        uint32_t *line = (uint32_t *)(screen + (uint64_t)y * pitch);
-        for (int x = 0; x < width; x++) line[x] = back[y * width + x];
-    }
+void gfx_blit(int x, int y, int w, int h, const uint32_t *pixels) {
+    for (int row = 0; row < h; row++)
+        for (int col = 0; col < w; col++)
+            if (x + col >= 0 && y + row >= 0 && x + col < width && y + row < height)
+                back[(y + row) * width + x + col] = pixels[row * w + col];
 }

@@ -1,4 +1,4 @@
-"""Делает kernel/logo_data.h из обведённого наброска логотипа."""
+"""Делает common/logo_data.h из обведённого наброска логотипа."""
 from PIL import Image, ImageDraw
 def spline(p, steps=20):           # сглаживание; первая точка (кончик) остаётся острой
     pts=[p[0]]+p+[p[0],p[0]]
@@ -36,4 +36,4 @@ def emit(n):
     return 'static const uint8_t LOGO_%d[%d * %d] = {\n%s\n};\n' % (n, n, n, '\n'.join(rows))
 head = '// Сгенерировано tools/make_logo.py: две капли по наброску автора\n#pragma once\n#include <stdint.h>\n\n'
 head += 'static const uint32_t LOGO_COLORS[4] = {0, 0x100828, 0x4B00BE, 0xB39DFF};   // 0 = прозрачный\n\n'
-open('kernel/logo_data.h', 'w').write(head + emit(48) + '\n' + emit(24))
+open('common/logo_data.h', 'w').write(head + emit(48) + '\n' + emit(24))

@@ -4,7 +4,8 @@
 #include "clock.h"
 #include "fs.h"
 #include "gfx.h"
-#include "input.h"
+#include "keys.h"
+#include "sys.h"
 #include "theme.h"
 #include "ui.h"
 #include "utf8.h"
@@ -34,11 +35,6 @@ static int refresh(void) {
     return n;
 }
 
-uint32_t files_current_dir(void) {
-    if (dir != FS_ROOT && !fs_get(dir)) dir = FS_ROOT;
-    return dir;
-}
-
 static void select_entry(uint32_t uid) {
     selected = uid;
     renaming = confirm = 0;
@@ -59,6 +55,7 @@ static void show(int what) {
 
 static void go(uint32_t to) {
     dir = to;
+    sys_set_dir(to);
     show(VIEW_FOLDER);
 }
 
@@ -76,13 +73,18 @@ static void go_up(void) {
     }
 }
 
+static int is_picture(uint32_t uid) {
+    char head[4];
+    return fs_read(uid, head, 4) == 4
+        && head[0] == 'I' && head[1] == 'P' && head[2] == 'I' && head[3] == 'C';
+}
+
 // картинки узнаём по содержимому, а не по имени: переименование не мешает
 static void open_entry(uint32_t uid) {
     const fs_entry_t *e = fs_get(uid);
     if (!e) return;
     if (e->type == FS_DIR) go(uid);
-    else if (paint_is_picture(uid)) paint_open_file(uid);
-    else notes_open_file(uid);
+    else sys_launch(is_picture(uid) ? APP_PAINT : APP_NOTES, uid);
 }
 
 static void create(fs_type type) {
@@ -143,6 +145,7 @@ static void revert_selected(void) {
 }
 
 static void open(void) {
+    dir = sys_current_dir();
     view = VIEW_FOLDER;
     renaming = confirm = 0;
     message = "";
@@ -305,7 +308,7 @@ static void draw(int ox, int oy) {
     }
 }
 
-const app_t app_files = {
+const app_t app = {
     .title = "Проводник", .width = W, .height = H,
     .start_x = 180, .start_y = 120,
     .open = open, .draw = draw, .click = click, .key = key,

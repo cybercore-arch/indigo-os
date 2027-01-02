@@ -4,9 +4,9 @@
 #include "app.h"
 #include "fs.h"
 #include "gfx.h"
+#include "sys.h"
 #include "theme.h"
 #include "ui.h"
-#include "wm.h"
 
 #define CW 520
 #define CH 340
@@ -74,14 +74,7 @@ static void fill(int x, int y) {
     }
 }
 
-int paint_is_picture(uint32_t uid) {
-    char head[HEAD];
-    return fs_read(uid, head, HEAD) == HEAD
-        && head[0] == 'I' && head[1] == 'P' && head[2] == 'I' && head[3] == 'C';
-}
-
-void paint_open_file(uint32_t uid) {
-    wm_open(WIN_PAINT);
+static void open_file(uint32_t uid) {
     clear();
     file = uid;
     message = "";
@@ -99,7 +92,7 @@ static void save(void) {
     if (fs_state() != FS_OK) { message = "Нет диска, сохранить некуда"; return; }
     if (!fs_get(file)) {
         char name[FS_NAME];
-        uint32_t dir = files_current_dir();
+        uint32_t dir = sys_current_dir();
         fs_free_name(dir, "Рисунок", ".pic", name);
         file = fs_create(dir, name, FS_FILE);
     }
@@ -168,8 +161,8 @@ static void draw(int ox, int oy) {
         }
 }
 
-const app_t app_paint = {
+const app_t app = {
     .title = "Paint", .width = CW, .height = BAR + CH,
     .start_x = 300, .start_y = 80,
-    .open = open, .draw = draw, .click = click, .drag = drag,
+    .open = open, .draw = draw, .click = click, .drag = drag, .open_file = open_file,
 };

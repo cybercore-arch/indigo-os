@@ -1,4 +1,4 @@
-"""Делает kernel/font_data.h из Open Sans: сглаженные буквы разной ширины.
+"""Делает common/font_data.h из Open Sans: сглаженные буквы разной ширины.
 
 Запуск: python3 tools/make_font.py [путь к OpenSans.ttf]
 """
@@ -36,4 +36,4 @@ for name, style, size, height, base in FACES:
 out.append('const font_t FONTS[FONT_COUNT] = {')
 out += ['    {%d, %d, %s_GLYPHS, %s_ALPHA},' % (f[3], len(CODES), f[0].upper(), f[0].upper()) for f in FACES]
 out.append('};')
-open('kernel/font_data.h', 'w').write('\n'.join(out) + '\n')
+open('common/font_data.h', 'w').write('\n'.join(out) + '\n')

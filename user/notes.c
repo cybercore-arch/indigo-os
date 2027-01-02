@@ -3,11 +3,11 @@
 #include "app.h"
 #include "fs.h"
 #include "gfx.h"
-#include "input.h"
+#include "keys.h"
 #include "theme.h"
 #include "ui.h"
+#include "sys.h"
 #include "utf8.h"
-#include "wm.h"
 
 #define COLS 160                      // байт в строке
 #define ROWS 10
@@ -58,9 +58,8 @@ static int put(const char *c) {
     return 1;
 }
 
-void notes_open_file(uint32_t uid) {
+static void open_file(uint32_t uid) {
     static char data[MAX_BYTES + 1];
-    wm_open(WIN_NOTES);
     clear();
     const fs_entry_t *e = fs_get(uid);
     int n = fs_read(uid, data, MAX_BYTES);
@@ -89,7 +88,7 @@ static void save(void) {
     if (truncated) { message = "Не сохраняю: файл открыт не целиком"; return; }
     if (!fs_get(file)) {
         char name[FS_NAME];
-        uint32_t dir = files_current_dir();
+        uint32_t dir = sys_current_dir();
         fs_free_name(dir, "Заметка", ".txt", name);
         file = fs_create(dir, name, FS_FILE);
     }
@@ -129,8 +128,8 @@ static void draw(int ox, int oy) {
     gfx_text(ox + 8, oy + TEXT_Y + ROWS * 18 + 12, message, THEME_TEXT, FONT_SMALL);
 }
 
-const app_t app_notes = {
+const app_t app = {
     .title = "Блокнот", .width = LINE_W + 24, .height = TEXT_Y + ROWS * 18 + 34,
     .start_x = 220, .start_y = 180,
-    .draw = draw, .click = click, .key = key,
+    .draw = draw, .click = click, .key = key, .open_file = open_file,
 };

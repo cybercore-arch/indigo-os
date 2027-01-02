@@ -1,5 +1,7 @@
 #include "gfx.h"
 #include "io.h"
+#include "log.h"
+#include "screen.h"
 #include "panic.h"
 
 #define BG 0x1E0F5C
@@ -46,6 +48,8 @@ void panic(const frame_t *f) {
     irq_disable();
     if (already++) for (;;) __asm__ volatile("hlt");   // сломался сам экран ошибки
 
+    log_hex("ядро сломалось, вектор ", f->vector);
+    log_hex("адрес ", f->rip);
     uint64_t address;
     __asm__ volatile("mov %%cr2, %0" : "=r"(address));
     char where[] = "код 00, ошибка 00000000, адрес 0000000000000000";
@@ -71,7 +75,7 @@ void panic(const frame_t *f) {
     line(h / 2 + 120, where, SOFT, FONT_SMALL);
     if (f->vector == 14) line(h / 2 + 142, memory, SOFT, FONT_SMALL);
     line(h / 2 + 200, "Нажми Enter, чтобы перезагрузить", FG, FONT_BIG);
-    gfx_present();
+    screen_present();
     wait_enter();
     reboot();
 }

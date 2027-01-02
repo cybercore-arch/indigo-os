@@ -17,6 +17,8 @@ isr\number:
     isr %i
     .set i, i + 1
 .endr
+isr 128
+isr 129
 
 common:
     pushq %rax
@@ -37,6 +39,7 @@ common:
     cld
     movq %rsp, %rdi
     call interrupt_dispatch
+    movq %rax, %rsp             // здесь и происходит переключение задач
     popq %r15
     popq %r14
     popq %r13
@@ -67,5 +70,7 @@ isr_table:
     entry %i
     .set i, i + 1
 .endr
+    entry 128
+    entry 129
 
 .section .note.GNU-stack, "", @progbits

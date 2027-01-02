@@ -1,5 +1,6 @@
 // Рабочий стол: значки, меню "Пуск", панель задач, курсор
 #include "gfx.h"
+#include "notice.h"
 #include "layout.h"
 #include "screens.h"
 #include "theme.h"
@@ -14,7 +15,7 @@
 #define ICON_STEP 92
 
 static const char *MENU[ITEMS] = {"Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Выключить"};
-static const win_id MENU_WIN[ITEMS - 1] = {WIN_FILES, WIN_MINES, WIN_PAINT, WIN_NOTES, WIN_ABOUT};
+static const app_id MENU_APP[ITEMS - 1] = {APP_FILES, APP_MINES, APP_PAINT, APP_NOTES, APP_ABOUT};
 
 static int mouse_x, mouse_y, was_left, was_right;
 static int menu_open, selected, shut_down;
@@ -39,10 +40,11 @@ static void toggle_menu(void) {
 static void run_item(int item) {
     menu_open = 0;
     if (item == ITEMS - 1) shut_down = 1;
-    else wm_open(MENU_WIN[item]);
+    else wm_open(MENU_APP[item]);
 }
 
 static void click(int button) {
+    if (notice_click()) return;
     if (button == 1 && inside(4, gfx_height() - 35, 108, 31)) { toggle_menu(); return; }
     if (button == 1 && inside(gfx_width() - 52, gfx_height() - 35, 48, 31)) { layout_toggle(); return; }
     if (menu_open) {
@@ -54,7 +56,7 @@ static void click(int button) {
     if (wm_mouse_down(mouse_x, mouse_y, button)) return;
     if (button != 1) return;
     for (int i = 0; i < ICONS; i++)                  // значки рабочего стола
-        if (inside(8, 12 + i * ICON_STEP, 96, 80)) wm_open(MENU_WIN[i]);
+        if (inside(8, 12 + i * ICON_STEP, 96, 80)) wm_open(MENU_APP[i]);
 }
 
 static void key(int k) {
@@ -148,5 +150,6 @@ void desktop_draw(void) {
             gfx_text(MENU_X + 16, y + 1, MENU[i], i == selected ? THEME_LIGHT : THEME_TEXT, FONT_BIG);
         }
     }
+    notice_draw();
     cursor_draw(mouse_x, mouse_y);
 }

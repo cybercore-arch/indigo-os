@@ -1,10 +1,8 @@
 // Клавиатура и мышь (контроллер PS/2). Работает по прерываниям.
 #pragma once
+#include "keys.h"
 
 typedef enum { EVENT_NONE, EVENT_KEY, EVENT_MOUSE } event_type;
-
-// Клавиши без буквы получают номера выше обычных символов
-enum { KEY_ENTER = '\n', KEY_BACKSPACE = '\b', KEY_ESC = 27, KEY_UP = 256, KEY_DOWN, KEY_WIN, KEY_LAYOUT };
 
 typedef struct {
     event_type type;

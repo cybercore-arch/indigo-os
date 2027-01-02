@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include "app.h"
 #include "gfx.h"
+#include "proc.h"
 #include "theme.h"
 #include "wm.h"
 
@@ -8,18 +8,16 @@
 #define TITLE_H 30
 #define TASK_W 150
 
-static const app_t *const APPS[WIN_COUNT] = {&app_mines, &app_paint, &app_notes, &app_about, &app_files};
-
-static struct { int x, y, open, minimized, placed; } win[WIN_COUNT];
-static int order[WIN_COUNT], count;             // снизу вверх, только открытые
+static struct { int x, y, open, minimized, placed; } win[APP_COUNT];
+static int order[APP_COUNT], count;             // снизу вверх, только открытые
 static int taskbar_x;
 
 typedef enum { GRAB_NONE, GRAB_TITLE, GRAB_CONTENT } grab_t;
 static grab_t grab;
-static int grab_dx, grab_dy;
+static int grab_id, grab_dx, grab_dy;
 
-static int outer_w(int id) { return APPS[id]->width + 2 * BORDER; }
-static int outer_h(int id) { return APPS[id]->height + TITLE_H + 2 * BORDER; }
+static int outer_w(int id) { return proc_get(id)->width + 2 * BORDER; }
+static int outer_h(int id) { return proc_get(id)->height + TITLE_H + 2 * BORDER; }
 
 static int inside(int px, int py, int x, int y, int w, int h) {
     return px >= x && px < x + w && py >= y && py < y + h;
@@ -31,34 +29,39 @@ static int focused(void) {                      // верхнее видимое
     return -1;
 }
 
-static void raise(int id) {
-    int n = 0;
-    for (int i = 0; i < count; i++)
-        if (order[i] != id) order[n++] = order[i];
-    order[n] = id;
-}
-
-static void close_window(int id) {
+static void unlink(int id) {
     int n = 0;
     for (int i = 0; i < count; i++)
         if (order[i] != id) order[n++] = order[i];
     count = n;
-    win[id].open = 0;
 }
 
-void wm_open(win_id id) {
-    if (!win[id].open) {
-        if (!win[id].placed) {
-            win[id].x = APPS[id]->start_x;
-            win[id].y = APPS[id]->start_y;
-            win[id].placed = 1;
-        }
-        win[id].open = 1;
-        order[count++] = id;
-        if (APPS[id]->open) APPS[id]->open();
-    }
+void wm_raise(app_id id) {
+    if (!win[id].open) return;
+    unlink(id);
+    order[count++] = id;
     win[id].minimized = 0;
-    raise(id);
+}
+
+void wm_add(app_id id, int x, int y) {
+    if (!win[id].placed) {                      // в следующий раз откроется там же
+        win[id].x = x;
+        win[id].y = y;
+        win[id].placed = 1;
+    }
+    win[id].open = 1;
+    wm_raise(id);
+}
+
+void wm_remove(app_id id) {
+    unlink(id);
+    win[id].open = 0;
+    if (grab_id == (int)id) grab = GRAB_NONE;
+}
+
+void wm_open(app_id id) {
+    proc_start(id);
+    wm_raise(id);
 }
 
 static void draw_button(int x, int y, const char *label) {
@@ -71,13 +74,14 @@ void wm_draw_windows(void) {
     for (int i = 0; i < count; i++) {
         int id = order[i];
         if (win[id].minimized) continue;
+        const proc_t *p = proc_get(id);
         int x = win[id].x, y = win[id].y, w = outer_w(id);
         gfx_bevel(x, y, w, outer_h(id), 0);
         gfx_fill(x + BORDER, y + BORDER, w - 2 * BORDER, TITLE_H - 2, id == top ? THEME_ACCENT : THEME_SHADOW);
-        gfx_text(x + 12, y + 2, APPS[id]->title, THEME_LIGHT, FONT_BOLD);
+        gfx_text(x + 12, y + 2, p->title, THEME_LIGHT, FONT_BOLD);
         draw_button(x + w - 56, y + 6, "_");
         draw_button(x + w - 30, y + 6, "x");
-        APPS[id]->draw(x + BORDER, y + BORDER + TITLE_H);
+        gfx_blit(x + BORDER, y + BORDER + TITLE_H, p->width, p->height, p->surface);
     }
 }
 
@@ -85,21 +89,21 @@ void wm_draw_windows(void) {
 void wm_draw_taskbar(int x) {
     taskbar_x = x;
     int top = focused(), h = gfx_height();
-    for (int id = 0; id < WIN_COUNT; id++) {
+    for (int id = 0; id < APP_COUNT; id++) {
         if (!win[id].open) continue;
         gfx_bevel(x, h - 35, TASK_W, 31, id == top);
-        gfx_text(x + 8, h - 28, APPS[id]->title, THEME_TEXT, FONT_SMALL);
+        gfx_text(x + 8, h - 28, proc_get(id)->title, THEME_TEXT, FONT_SMALL);
         x += TASK_W + 4;
     }
 }
 
 static int taskbar_click(int px, int py) {
     int x = taskbar_x, h = gfx_height();
-    for (int id = 0; id < WIN_COUNT; id++) {
+    for (int id = 0; id < APP_COUNT; id++) {
         if (!win[id].open) continue;
         if (inside(px, py, x, h - 35, TASK_W, 31)) {
             if (id == focused()) win[id].minimized = 1;
-            else wm_open(id);
+            else wm_raise(id);
             return 1;
         }
         x += TASK_W + 4;
@@ -107,22 +111,29 @@ static int taskbar_click(int px, int py) {
     return 0;
 }
 
+static void send_mouse(int id, int type, int px, int py, int button) {
+    proc_send(id, (app_event_t){.type = type, .button = button,
+                                .x = px - win[id].x - BORDER,
+                                .y = py - win[id].y - BORDER - TITLE_H});
+}
+
 int wm_mouse_down(int px, int py, int button) {
     if (button == 1 && taskbar_click(px, py)) return 1;
     for (int i = count - 1; i >= 0; i--) {
         int id = order[i], x = win[id].x, y = win[id].y, w = outer_w(id);
         if (win[id].minimized || !inside(px, py, x, y, w, outer_h(id))) continue;
-        raise(id);
-        int cx = px - x - BORDER, cy = py - y - BORDER - TITLE_H;
-        if (button == 1 && inside(px, py, x + w - 30, y + 6, 24, 24)) close_window(id);
+        wm_raise(id);
+        if (button == 1 && inside(px, py, x + w - 30, y + 6, 24, 24)) proc_kill(id);
         else if (button == 1 && inside(px, py, x + w - 56, y + 6, 24, 24)) win[id].minimized = 1;
         else if (button == 1 && py < y + BORDER + TITLE_H) {
             grab = GRAB_TITLE;
+            grab_id = id;
             grab_dx = px - x;
             grab_dy = py - y;
-        } else if (cx >= 0 && cy >= 0 && cx < APPS[id]->width && cy < APPS[id]->height) {
-            if (button == 1) grab = GRAB_CONTENT;
-            if (APPS[id]->click) APPS[id]->click(cx, cy, button);
+        } else if (inside(px, py, x + BORDER, y + BORDER + TITLE_H, w - 2 * BORDER,
+                          proc_get(id)->height)) {
+            if (button == 1) { grab = GRAB_CONTENT; grab_id = id; }
+            send_mouse(id, APP_CLICK, px, py, button);
         }
         return 1;
     }
@@ -130,19 +141,17 @@ int wm_mouse_down(int px, int py, int button) {
 }
 
 void wm_mouse_drag(int px, int py) {
-    int id = focused();
-    if (id < 0) return;
     if (grab == GRAB_TITLE) {
         int x = px - grab_dx, y = py - grab_dy;
         // заголовок всегда должен оставаться под рукой
-        if (x < 60 - outer_w(id)) x = 60 - outer_w(id);
+        if (x < 60 - outer_w(grab_id)) x = 60 - outer_w(grab_id);
         if (x > gfx_width() - 60) x = gfx_width() - 60;
         if (y < 0) y = 0;
         if (y > gfx_height() - 40 - TITLE_H) y = gfx_height() - 40 - TITLE_H;
-        win[id].x = x;
-        win[id].y = y;
-    } else if (grab == GRAB_CONTENT && APPS[id]->drag) {
-        APPS[id]->drag(px - win[id].x - BORDER, py - win[id].y - BORDER - TITLE_H);
+        win[grab_id].x = x;
+        win[grab_id].y = y;
+    } else if (grab == GRAB_CONTENT) {
+        send_mouse(grab_id, APP_DRAG, px, py, 1);
     }
 }
 
@@ -150,5 +159,5 @@ void wm_mouse_up(void) { grab = GRAB_NONE; }
 
 void wm_key(int key) {
     int id = focused();
-    if (id >= 0 && APPS[id]->key) APPS[id]->key(key);
+    if (id >= 0) proc_send(id, (app_event_t){.type = APP_KEY, .key = key});
 }
