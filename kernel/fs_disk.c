@@ -16,7 +16,7 @@
 
 _Static_assert(sizeof(fs_entry_t) == 128, "размер записи на диске");
 
-static const char MAGIC[8] = "INDIGOF2";
+static const char MAGIC[8] = {'I', 'N', 'D', 'I', 'G', 'O', 'F', '2'};
 
 static struct {
     char magic[8];
