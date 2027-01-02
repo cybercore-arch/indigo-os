@@ -99,10 +99,10 @@ check('Блокнот печатает', any(note(x, y) == '000000' for x in ran
 send('sendkey meta_l', 1)
 check('клавиша Win открывает меню', shot('win.ppm')(200, 600) == 'c0c0c0')
 
+send('sendkey esc', 1)                   # закрыть меню "Пуск"
 send('sendkey alt-shift', 0.5)            # русская раскладка
 for letter in 'ghbdtn':
     send('sendkey ' + letter, 0.2)
-send('sendkey esc', 1)
 click(334, 230)                          # "Сохранить" в Блокноте
 shot('saved.ppm')
 
