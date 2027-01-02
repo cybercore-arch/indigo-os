@@ -70,7 +70,7 @@ static void click(int px, int py, int button) {
 }
 
 static void key(int k) {
-    if (k == 'n') new_game();
+    if (k == 'n' || k == u'т') new_game();              // та же клавиша в обеих раскладках
 }
 
 static void draw(int ox, int oy) {

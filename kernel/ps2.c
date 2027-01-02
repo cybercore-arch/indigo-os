@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "input.h"
 #include "io.h"
+#include "layout.h"
 
 #define PS2_DATA 0x60
 #define PS2_CMD  0x64
@@ -49,29 +50,35 @@ void input_init(void) {
     if (wait_read()) inb(PS2_DATA);
 }
 
-// набор кодов 1, начиная с кода 0x00
-static const char PLAIN[] = "\0\0331234567890-=\b\tqwertyuiop[]\n\0asdfghjkl;'`\0\\zxcvbnm,./\0\0\0 ";
-static const char SHIFT[] = "\0\033!@#$%^&*()_+\b\tQWERTYUIOP{}\n\0ASDFGHJKL:\"~\0|ZXCVBNM<>?\0\0\0 ";
-
 static event_t keyboard_byte(uint8_t code) {
-    static int shift = 0, extended = 0;
+    static int shift = 0, alt = 0, extended = 0;
     event_t e = {0};
     if (code == 0xE0) { extended = 1; return e; }
     int released = code & 0x80;
     code &= 0x7F;
     if (extended) {
         extended = 0;
+        if (code == 0x38) { alt = !released; goto check_layout; }   // правый Alt
         if (released) return e;
         if (code == 0x48) e.key = KEY_UP;
         if (code == 0x50) e.key = KEY_DOWN;
         if (code == 0x5B) e.key = KEY_WIN;
         if (code == 0x1C) e.key = KEY_ENTER;
     } else {
-        if (code == 0x2A || code == 0x36) { shift = !released; return e; }
-        if (released || code >= sizeof(PLAIN) - 1) return e;
-        e.key = shift ? SHIFT[code] : PLAIN[code];
+        if (code == 0x2A || code == 0x36) { shift = !released; goto check_layout; }
+        if (code == 0x38) { alt = !released; goto check_layout; }
+        if (released) return e;
+        e.key = layout_char(code, shift);
     }
     if (e.key) e.type = EVENT_KEY;
+    return e;
+
+check_layout:                                       // Alt+Shift меняет язык
+    if (alt && shift && !released) {
+        layout_toggle();
+        e.type = EVENT_KEY;
+        e.key = KEY_LAYOUT;
+    }
     return e;
 }
 

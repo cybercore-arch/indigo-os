@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else \
     '/usr/share/fonts/truetype/google-fonts/ofl/opensans/OpenSans[wdth,wght].ttf'
-CODES = list(range(32, 127)) + [0x401] + list(range(0x410, 0x450)) + [0x451]
+CODES = list(range(32, 127)) + [0x401] + list(range(0x410, 0x450)) + [0x451, 0x2116]
 # имя, начертание, размер, высота строки, базовая линия
 FACES = [('small', 'Regular', 14, 16, 13),
          ('big', 'Regular', 20, 32, 23),

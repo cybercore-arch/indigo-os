@@ -1,5 +1,6 @@
 // Рабочий стол: значки, меню "Пуск", панель задач, курсор
 #include "gfx.h"
+#include "layout.h"
 #include "screens.h"
 #include "theme.h"
 #include "version.h"
@@ -43,6 +44,7 @@ static void run_item(int item) {
 
 static void click(int button) {
     if (button == 1 && inside(4, gfx_height() - 35, 108, 31)) { toggle_menu(); return; }
+    if (button == 1 && inside(gfx_width() - 52, gfx_height() - 35, 48, 31)) { layout_toggle(); return; }
     if (menu_open) {
         if (inside(MENU_X, menu_top() + 4, MENU_W, ITEMS * ITEM_H)) {
             if (button == 1) run_item((mouse_y - menu_top() - 4) / ITEM_H);
@@ -56,6 +58,7 @@ static void click(int button) {
 }
 
 static void key(int k) {
+    if (k == KEY_LAYOUT) return;                     // только перерисовать значок
     if (k == KEY_WIN) { toggle_menu(); return; }
     if (!menu_open) { wm_key(k); return; }
     if (k == KEY_UP) selected = (selected + ITEMS - 1) % ITEMS;
@@ -133,6 +136,8 @@ void desktop_draw(void) {
     gfx_logo(11, h - 32, 24, 1);
     gfx_text(42, h - 35, "Пуск", THEME_TEXT, FONT_BOLD);
     wm_draw_taskbar(120);
+    gfx_bevel(w - 52, h - 35, 48, 31, 1);
+    gfx_text_center(w - 52, h - 28, 48, layout_is_russian() ? "RU" : "EN", THEME_TEXT, FONT_SMALL);
 
     if (menu_open) {
         int top = menu_top();

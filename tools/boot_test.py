@@ -99,6 +99,9 @@ check('Блокнот печатает', any(note(x, y) == '000000' for x in ran
 send('sendkey meta_l', 1)
 check('клавиша Win открывает меню', shot('win.ppm')(200, 600) == 'c0c0c0')
 
+send('sendkey alt-shift', 0.5)            # русская раскладка
+for letter in 'ghbdtn':
+    send('sendkey ' + letter, 0.2)
 send('sendkey esc', 1)
 click(334, 230)                          # "Сохранить" в Блокноте
 shot('saved.ppm')
@@ -108,7 +111,7 @@ qemu.wait(timeout=20)
 with open('disk.img', 'rb') as disk:
     data = disk.read(2 * 1024 * 1024)
 check('диск размечен', data[:8] == b'INDIGOF1')
-check('заметка записана на диск', b'hello' in data and 'Заметка.txt'.encode() in data)
+check('заметка записана на диск', 'helloпривет'.encode() in data and 'Заметка.txt'.encode() in data)
 
 qemu = boot()                           # вторая загрузка с тем же диском
 time.sleep(20)

@@ -1,4 +1,4 @@
-// Блокнот: печатает латиницу и цифры, открывает и сохраняет файлы
+// Блокнот: печатает по-русски и по-английски, открывает и сохраняет файлы
 #include <stddef.h>
 #include "app.h"
 #include "fs.h"
@@ -6,9 +6,10 @@
 #include "input.h"
 #include "theme.h"
 #include "ui.h"
+#include "utf8.h"
 #include "wm.h"
 
-#define COLS 60                       // байт в строке
+#define COLS 160                      // байт в строке
 #define ROWS 10
 #define LINE_W 400                    // ширина строки в точках
 #define TEXT_Y 40
@@ -34,10 +35,10 @@ static int line_end(void) {
     return n;
 }
 
-// буквы разной ширины, поэтому проверяем не только число символов
-static int fits(char c) {
-    char next[] = {c, 0};
-    return col < COLS && gfx_text_width(text[row], FONT_SMALL) + gfx_text_width(next, FONT_SMALL) <= LINE_W;
+// буквы разной ширины, поэтому проверяем не только число байт
+static int fits(const char *c, int size) {
+    return col + size <= COLS
+        && gfx_text_width(text[row], FONT_SMALL) + gfx_text_width(c, FONT_SMALL) <= LINE_W;
 }
 
 static int new_line(void) {
@@ -47,10 +48,12 @@ static int new_line(void) {
     return 1;
 }
 
-static int put(char c) {
-    if (!fits(c) && !new_line()) return 0;
-    if (!fits(c)) return 0;
-    text[row][col++] = c;
+// c - один символ в UTF-8
+static int put(const char *c) {
+    int size = utf8_size(c[0]);
+    if (!fits(c, size) && !new_line()) return 0;
+    if (!fits(c, size)) return 0;
+    for (int i = 0; i < size; i++) text[row][col++] = c[i];
     text[row][col] = 0;
     return 1;
 }
@@ -64,8 +67,12 @@ void notes_open_file(uint32_t uid) {
     if (!e || n < 0) { message = "Не получилось открыть"; return; }
     file = uid;
     truncated = e->size > (uint32_t)n;
-    for (int i = 0; i < n; i++)
-        if (data[i] == '\n' ? !new_line() : !put(data[i])) { truncated = 1; break; }
+    for (int i = 0, size; i < n; i += size) {
+        char c[4] = {0};
+        size = utf8_size(data[i]);
+        for (int j = 0; j < size && i + j < n; j++) c[j] = data[i + j];
+        if (data[i] == '\n' ? !new_line() : !put(c)) { truncated = 1; break; }
+    }
     if (truncated) message = "Файл слишком большой, показано начало";
 }
 
@@ -92,12 +99,14 @@ static void save(void) {
 static void key(int k) {
     message = "";
     if (k == KEY_BACKSPACE) {
-        if (col) text[row][--col] = 0;
+        if (col) col = utf8_chop(text[row]);
         else if (row) { row--; col = line_end(); }
     } else if (k == KEY_ENTER) {
         new_line();
-    } else if (k >= 32 && k < 127) {
-        put((char)k);
+    } else if (k >= 32 && k != KEY_UP && k != KEY_DOWN && k != KEY_WIN) {
+        char c[4];
+        utf8_encode(k, c);
+        put(c);
     }
 }
 

@@ -6,6 +6,7 @@
 #include "input.h"
 #include "theme.h"
 #include "ui.h"
+#include "utf8.h"
 
 #define W 520
 #define H 340
@@ -133,11 +134,12 @@ static void type_name(int k) {
         if (fs_rename(selected, typed)) select_entry(selected);
         else message = "Такое имя не подходит или занято";
     } else if (k == KEY_BACKSPACE) {
-        while (n && ((uint8_t)typed[--n] & 0xC0) == 0x80) {}      // русская буква - 2 байта
-        typed[n] = 0;
-    } else if (k >= 32 && k < 127 && k != '/' && n < FS_NAME - 1) {
-        typed[n] = (char)k;
-        typed[n + 1] = 0;
+        utf8_chop(typed);
+    } else if (k >= 32 && k != '/' && k != KEY_UP && k != KEY_DOWN && k != KEY_WIN) {
+        char c[4];
+        int size = utf8_encode(k, c);
+        if (n + size < FS_NAME)
+            for (int i = 0; i <= size; i++) typed[n + i] = c[i];
     }
 }
 

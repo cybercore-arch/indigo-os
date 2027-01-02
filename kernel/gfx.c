@@ -2,6 +2,7 @@
 #include "font_data.h"
 #include "logo_data.h"
 #include "theme.h"
+#include "utf8.h"
 
 static uint32_t back[GFX_MAX_W * GFX_MAX_H];
 static uint8_t *screen;
@@ -38,15 +39,14 @@ void gfx_bevel(int x, int y, int w, int h, int pressed) {
     gfx_fill(x + w - 2, y, 2, h, bottom);
 }
 
-// берёт следующий символ из UTF-8 строки (нам хватает 1 и 2 байт)
+// берёт следующий символ из UTF-8 строки
 static uint32_t next_code(const char **s) {
-    uint8_t a = (uint8_t)*(*s)++;
-    if (a < 0x80) return a;
-    if ((a & 0xE0) == 0xC0 && **s) {
-        uint8_t b = (uint8_t)*(*s)++;
-        return ((a & 0x1F) << 6) | (b & 0x3F);
-    }
-    return '?';
+    int size = utf8_size(**s);
+    uint32_t code = (uint8_t)*(*s)++;
+    if (size > 1) code &= 0xFF >> (size + 1);
+    while (--size > 0 && ((uint8_t)**s & 0xC0) == 0x80)
+        code = code << 6 | ((uint8_t)*(*s)++ & 0x3F);
+    return code;
 }
 
 static const glyph_t *glyph(const font_t *font, uint32_t code) {
