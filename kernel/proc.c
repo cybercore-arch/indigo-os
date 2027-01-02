@@ -86,15 +86,11 @@ int proc_start(app_id id) {
     return 1;
 }
 
-static size_t surface_pages(const proc_t *p) {
-    return ((size_t)p->width * p->height * 4 + PAGE - 1) / PAGE;
-}
-
 void proc_kill(app_id id) {
     proc_t *p = &tasks[id];
     if (!p->running) return;
     wm_remove(id);
-    if (p->surface) pmm_free(p->surface, surface_pages(p));
+    if (p->surface) pmm_free(p->surface, SURFACE_PAGES);
     if (current == (int)id) vmm_switch(NULL);          // нельзя стереть память под собой
     vmm_destroy(p->space);
     *p = (proc_t){0};

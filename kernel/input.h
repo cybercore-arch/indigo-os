@@ -2,11 +2,15 @@
 #pragma once
 #include "keys.h"
 
-typedef enum { EVENT_NONE, EVENT_KEY, EVENT_MOUSE } event_type;
+#define HOTKEY_EXTENDED 0x100    // клавиши с префиксом E0: стрелки и прочие
+
+typedef enum { EVENT_NONE, EVENT_KEY, EVENT_MOUSE, EVENT_HOTKEY } event_type;
 
 typedef struct {
     event_type type;
-    int key;                 // для EVENT_KEY: символ Unicode или KEY_*
+    int key;                 // EVENT_KEY: символ Unicode или KEY_*
+                             // EVENT_HOTKEY (клавиша вместе с Super): номер клавиши
+    int shift;               // для EVENT_HOTKEY
     int dx, dy;              // для EVENT_MOUSE: смещение (вниз = плюс)
     int left, right;         // нажаты ли кнопки мыши
 } event_t;

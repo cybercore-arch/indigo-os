@@ -1,6 +1,7 @@
-// Рабочий стол: значки, меню "Пуск", панель задач, курсор
+// Рабочий стол: обои, меню "Пуск", панель задач, курсор
 #include "clock.h"
 #include "gfx.h"
+#include "hotkeys.h"
 #include "login.h"
 #include "session.h"
 #include "wallpaper.h"
@@ -11,25 +12,24 @@
 #include "version.h"
 #include "wm.h"
 
-#define ITEMS 8
-#define ITEM_LOGOUT 6
-#define ITEM_OFF 7
+#define APPS 7
+#define ITEMS (APPS + 2)
+#define ITEM_LOGOUT APPS
+#define ITEM_OFF (APPS + 1)
 #define ITEM_H 38
 #define MENU_W 280
 #define MENU_X 4
 #define STRIPE 30                    // цветная полоска слева в меню
 #define TRAY_W 124
-#define ICONS 6
-#define ICON_STEP 92
 
-static const char *MENU[ITEMS] = {"Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Настройки",
+static const char *MENU[ITEMS] = {"Консоль", "Проводник", "Сапёр", "Paint", "Блокнот", "О системе", "Настройки",
                                   "Сменить пользователя", "Выключить"};
-static const app_id MENU_APP[ICONS] = {APP_FILES, APP_MINES, APP_PAINT, APP_NOTES, APP_ABOUT,
+static const app_id MENU_APP[APPS] = {APP_TERMINAL, APP_FILES, APP_MINES, APP_PAINT, APP_NOTES, APP_ABOUT,
                                        APP_SETTINGS};
 
 static uint32_t shown_minute;
 static int mouse_x, mouse_y, was_left, was_right;
-static int menu_open, selected, shut_down;
+static int menu_open, selected, help_open, shut_down;
 
 static int menu_height(void) { return ITEMS * ITEM_H + 8; }
 static int menu_top(void) { return gfx_height() - 40 - menu_height(); }
@@ -61,6 +61,7 @@ static void click(int button) {
         return;
     }
     if (notice_click()) return;
+    if (help_open) { help_open = 0; return; }   // щелчок закрывает подсказку
     if (button == 1 && inside(4, gfx_height() - 35, 108, 31)) { toggle_menu(); return; }
     if (button == 1 && inside(gfx_width() - TRAY_W + 2, gfx_height() - 35, 48, 31)) { layout_toggle(); return; }
     if (menu_open) {
@@ -69,16 +70,14 @@ static void click(int button) {
         } else menu_open = 0;
         return;
     }
-    if (wm_mouse_down(mouse_x, mouse_y, button)) return;
-    if (button != 1) return;
-    for (int i = 0; i < ICONS; i++)                  // значки рабочего стола
-        if (inside(8, 12 + i * ICON_STEP, 96, 80)) wm_open(MENU_APP[i]);
+    wm_mouse_down(mouse_x, mouse_y, button);
 }
 
 static void key(int k) {
     if (k == KEY_LAYOUT) return;                     // только перерисовать значок
     if (login_needed()) { login_key(k); return; }
     if (k == KEY_WIN) { toggle_menu(); return; }
+    if (help_open && k == KEY_ESC) { help_open = 0; return; }
     if (!menu_open) { wm_key(k); return; }
     if (k == KEY_UP) selected = (selected + ITEMS - 1) % ITEMS;
     if (k == KEY_DOWN) selected = (selected + 1) % ITEMS;
@@ -86,9 +85,19 @@ static void key(int k) {
     if (k == KEY_ESC) menu_open = 0;
 }
 
+static void hotkey(int code, int shift) {
+    if (login_needed()) return;
+    hotkey_action action = hotkey_press(code, shift);
+    menu_open = 0;
+    help_open = action == HOTKEY_HELP && !help_open;
+    if (action == HOTKEY_MENU) toggle_menu();
+    if (action == HOTKEY_LOGOUT) session_end();
+}
+
 int desktop_handle(const event_t *e) {
     if (shut_down) return 0;
     if (e->type == EVENT_KEY) { key(e->key); return 1; }
+    if (e->type == EVENT_HOTKEY) { hotkey(e->key, e->shift); return 1; }
     if (e->type != EVENT_MOUSE) return 0;
 
     mouse_x += e->dx;
@@ -156,13 +165,9 @@ void desktop_draw(void) {
     }
     wallpaper_draw(session_settings().wallpaper);
     gfx_text(w - gfx_text_width(OS_NAME, FONT_BIG) - 16, h - 78, OS_NAME, THEME_LIGHT, FONT_BIG);
-    for (int i = 0; i < ICONS; i++) {
-        int y = 12 + i * ICON_STEP;
-        gfx_icon(40, y + 12, wm_icon(MENU_APP[i]), 32);
-        gfx_text_center(8, y + 56, 96, MENU[i], THEME_LIGHT, FONT_SMALL);
-    }
-
+    if (wm_empty()) hotkeys_draw_help();
     wm_draw_windows();
+    if (help_open) hotkeys_draw_help();
 
     gfx_bevel(0, h - 40, w, 40, 0);
     gfx_bevel(4, h - 35, 108, 31, menu_open);

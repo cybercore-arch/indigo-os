@@ -73,24 +73,38 @@ void input_init(void) {
 
 static event_t keyboard_byte(uint8_t code) {
     static int shift = 0, alt = 0, extended = 0;
+    static int super = 0, combo = 0;            // Super нажат один или с другой клавишей
     event_t e = {0};
     if (code == 0xE0) { extended = 1; return e; }
     int released = code & 0x80;
     code &= 0x7F;
-    if (extended) {
+    if (extended && (code == 0x5B || code == 0x5C)) {     // Super (клавиша Win)
         extended = 0;
-        if (code == 0x38) { alt = !released; goto check_layout; }   // правый Alt
-        if (released) return e;
+        if (!released) { if (!super) combo = 0; super = 1; return e; }
+        super = 0;
+        if (!combo) { e.type = EVENT_KEY; e.key = KEY_WIN; }   // нажали и отпустили одну
+        return e;
+    }
+    if (!extended && (code == 0x2A || code == 0x36)) { shift = !released; goto check_layout; }
+    if (code == 0x38) { extended = 0; alt = !released; goto check_layout; }     // оба Alt
+    int long_code = extended;
+    extended = 0;
+    if (released) return e;
+
+    if (super) {
+        combo = 1;
+        e.type = EVENT_HOTKEY;
+        e.key = code | (long_code ? HOTKEY_EXTENDED : 0);
+        e.shift = shift;
+        return e;
+    }
+    if (long_code) {
         if (code == 0x48) e.key = KEY_UP;
         if (code == 0x50) e.key = KEY_DOWN;
-        if (code == 0x5B) e.key = KEY_WIN;
+        if (code == 0x4B) e.key = KEY_LEFT;
+        if (code == 0x4D) e.key = KEY_RIGHT;
         if (code == 0x1C) e.key = KEY_ENTER;
-    } else {
-        if (code == 0x2A || code == 0x36) { shift = !released; goto check_layout; }
-        if (code == 0x38) { alt = !released; goto check_layout; }
-        if (released) return e;
-        e.key = layout_char(code, shift);
-    }
+    } else e.key = layout_char(code, shift);
     if (e.key) e.type = EVENT_KEY;
     return e;
 

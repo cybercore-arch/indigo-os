@@ -80,8 +80,16 @@ def settings(d):
     d.rectangle([13, 13, 15, 15], fill=LAV)
 
 
+def terminal(d):
+    d.rectangle([1, 3, 30, 28], fill=SILVER, outline=OUT)
+    d.rectangle([4, 7, 27, 25], fill=DEEP, outline=OUT)
+    d.line([(7, 11), (11, 15), (7, 19)], fill=WHITE, width=2)
+    d.rectangle([13, 20, 21, 21], fill=LAV)
+
+
 ICONS = [('FOLDER', folder), ('MINES', mines), ('PAINT', paint), ('NOTES', notes),
-         ('ABOUT', about), ('POWER', power), ('TEXT', text_file), ('PICTURE', picture), ('SETTINGS', settings)]
+         ('ABOUT', about), ('POWER', power), ('TEXT', text_file), ('PICTURE', picture), ('SETTINGS', settings),
+         ('TERMINAL', terminal)]
 
 
 def draw(paint_icon, size):

@@ -10,7 +10,7 @@
 #define COLS 12
 #define ROWS 10
 #define MINES 16
-#define CELL 30
+#define CELL 28
 #define HEADER 44
 
 static uint8_t mine[ROWS][COLS], state[ROWS][COLS];   // state: 0 закрыто, 1 открыто, 2 флаг
@@ -114,6 +114,5 @@ static void draw(int ox, int oy) {
 
 const app_t app = {
     .title = "Сапёр", .width = COLS * CELL, .height = HEADER + ROWS * CELL,
-    .start_x = 150, .start_y = 60,
     .open = new_game, .draw = draw, .click = click, .key = key,
 };

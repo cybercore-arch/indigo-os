@@ -25,6 +25,5 @@ static void draw(int x, int y) {
 }
 
 const app_t app = {
-    .title = "О системе", .width = 380, .height = 194,
-    .start_x = 320, .start_y = 220, .draw = draw, .click = click,
+    .title = "О системе", .width = 380, .height = 194,  .draw = draw, .click = click,
 };

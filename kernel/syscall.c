@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include "clock.h"
 #include "fs.h"
 #include "panic.h"
 #include "pmm.h"
@@ -49,26 +50,26 @@ static int copy_entries(uint64_t address, uint64_t max, int count) {
 
 static int clamp(uint64_t max) { return max < FS_MAX_RECORDS ? (int)max : FS_MAX_RECORDS; }
 
-static int make_window(uint64_t title, uint64_t w, uint64_t h, int x, int y) {
+static int make_window(uint64_t title) {
     proc_t *p = proc_current();
     char name[TITLE_BYTES];
-    if (p->surface || !w || !h || w > WINDOW_MAX_W || h > WINDOW_MAX_H) return 0;
+    if (p->surface) return 0;
     if (!user_string(title, name, TITLE_BYTES)) return 0;
-    p->surface = pmm_alloc((w * h * 4 + PAGE - 1) / PAGE);
+    p->surface = pmm_alloc(SURFACE_PAGES);              // сразу под самое большое окно
     if (!p->surface) return 0;
-    p->width = (int)w;
-    p->height = (int)h;
     for (int i = 0; i < TITLE_BYTES; i++) p->title[i] = name[i];
-    wm_add(proc_current_id(), x, y);
-    proc_changed();
+    wm_add(proc_current_id());
     return 1;
 }
 
-static int present(uint64_t pixels) {
+static int present(uint64_t pixels, uint64_t w, uint64_t h) {
     proc_t *p = proc_current();
-    const uint32_t *src = user(pixels, (uint64_t)p->width * p->height * 4);
-    if (!p->surface || !src) return 0;
-    for (int i = 0; i < p->width * p->height; i++) p->surface[i] = src[i];
+    if (!p->surface || w > WINDOW_MAX_W || h > WINDOW_MAX_H) return 0;
+    const uint32_t *src = user(pixels, w * h * 4);
+    if (!src) return 0;
+    for (uint64_t i = 0; i < w * h; i++) p->surface[i] = src[i];
+    p->shown_w = (int)w;
+    p->shown_h = (int)h;
     proc_changed();
     return 1;
 }
@@ -143,12 +144,12 @@ static int account_call(uint64_t number, uint64_t a, uint64_t b) {
 void syscall_reset(void) { current_dir = FS_ROOT; }
 
 void syscall(frame_t *f) {
-    uint64_t number = f->rax, a = f->rdi, b = f->rsi, c = f->rdx, d = f->rcx, e = f->r8;
+    uint64_t number = f->rax, a = f->rdi, b = f->rsi, c = f->rdx, d = f->rcx;
     int64_t result = 0;
     switch (number) {
     case SYS_EXIT: proc_kill(proc_current_id()); return;
-    case SYS_WINDOW: result = make_window(a, b, c, (int)d, (int)e); break;
-    case SYS_PRESENT: result = present(a); break;
+    case SYS_WINDOW: result = make_window(a); break;
+    case SYS_PRESENT: result = present(a, b, c); break;
     case SYS_EVENT: result = next_event(f, a, b != 0); break;
     case SYS_LAUNCH:
         if (a < APP_COUNT && proc_start((app_id)a)) {
@@ -173,6 +174,14 @@ void syscall(frame_t *f) {
         if (in) session_set(*in);
         break;
     }
+    case SYS_USER_NAME: {
+        char *out = user(a, FIELD_SIZE);
+        const char *name = users_current() < 0 ? "" : users_name(users_current());
+        for (int i = 0; out && i < FIELD_SIZE; i++)
+            if (!(out[i] = name[i])) break;
+        break;
+    }
+    case SYS_TIME: result = clock_now(); break;
     case SYS_ADD_USER:
     case SYS_SET_PASSWORD: result = account_call(number, a, b); break;
     default: result = file_call(number, a, b, c, d);

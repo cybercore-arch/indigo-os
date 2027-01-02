@@ -13,3 +13,6 @@ settings_t sys_settings(void);
 void sys_set_settings(settings_t settings);
 int sys_add_user(const char *name, const char *password);
 int sys_set_password(const char *old, const char *new);
+void sys_user_name(char name[32]);
+uint32_t sys_time(void);                        // см. clock.h
+void sys_exit(void);

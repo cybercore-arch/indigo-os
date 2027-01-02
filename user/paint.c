@@ -112,7 +112,7 @@ static void click(int x, int y, int button) {
         if (x >= 4 && x < 4 + 8 * 30) color = (x - 4) / 30;
         else if (x >= 252 && x < 348) { size = (x - 252) / 32; filling = 0; }
         else if (x >= 356 && x < 424) filling = !filling;
-        else if (x >= 430 && x < 516) clear();
+        else if (x >= 430 && x < 500) clear();
         return;
     }
     if (button != 1) return;
@@ -144,8 +144,8 @@ static void draw(int ox, int oy) {
     }
     gfx_bevel(ox + 356, oy + 8, 68, 28, filling);
     gfx_text_center(ox + 356, oy + 13, 68, "Залить", THEME_TEXT, FONT_SMALL);
-    gfx_bevel(ox + 430, oy + 8, 86, 28, 0);
-    gfx_text_center(ox + 430, oy + 13, 86, "Очистить", THEME_TEXT, FONT_SMALL);
+    gfx_bevel(ox + 430, oy + 8, 70, 28, 0);
+    gfx_text_center(ox + 430, oy + 13, 70, "Очистить", THEME_TEXT, FONT_SMALL);
 
     ui_button(ox + 4, oy + 44, 80, "Новый", 0);
     ui_button(ox + 90, oy + 44, 110, "Сохранить", 0);
@@ -163,6 +163,5 @@ static void draw(int ox, int oy) {
 
 const app_t app = {
     .title = "Paint", .width = CW, .height = BAR + CH,
-    .start_x = 300, .start_y = 80,
     .open = open, .draw = draw, .click = click, .drag = drag, .open_file = open_file,
 };

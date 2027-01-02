@@ -130,6 +130,5 @@ static void draw(int ox, int oy) {
 
 const app_t app = {
     .title = "Блокнот", .width = LINE_W + 24, .height = TEXT_Y + ROWS * 18 + 34,
-    .start_x = 220, .start_y = 180,
     .draw = draw, .click = click, .key = key, .open_file = open_file,
 };

@@ -6,6 +6,7 @@
 #include "interrupts.h"
 
 #define QUEUE_SIZE 128
+#define SURFACE_PAGES ((WINDOW_MAX_W * WINDOW_MAX_H * 4 + 4095) / 4096)
 
 typedef struct {
     int running;
@@ -14,7 +15,7 @@ typedef struct {
     frame_t *frame;                   // где сохранены регистры
     char title[TITLE_BYTES];
     uint32_t *surface;                // картинка окна, NULL - окна ещё нет
-    int width, height;
+    int shown_w, shown_h;             // размер картинки
     app_event_t queue[QUEUE_SIZE];
     unsigned head, tail;
 } proc_t;

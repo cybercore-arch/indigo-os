@@ -11,10 +11,11 @@ program notes
 program about
 program files
 program settings
+program terminal
 
 .global PROGRAMS
 .balign 8
 PROGRAMS:
-    .quad mines, paint, notes, about, files, settings
+    .quad mines, paint, notes, about, files, settings, terminal
 
 .section .note.GNU-stack, "", @progbits

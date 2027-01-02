@@ -10,11 +10,14 @@
 #include "ui.h"
 #include "utf8.h"
 
-#define W 520
-#define H 374
+#define W gfx_width()                 // Проводник занимает всё окно
+#define H gfx_height()
+#define MIN_W 496
+#define MIN_H 310
 #define LIST_Y 66
 #define ROW 26
-#define VISIBLE 9
+#define VISIBLE ((H - LIST_Y - 74) / ROW)  // сколько строк помещается
+#define FOOT (LIST_Y + VISIBLE * ROW + 6)   // кнопки под списком
 
 static enum { VIEW_FOLDER, VIEW_TRASH, VIEW_HISTORY } view;
 static uint32_t dir = FS_ROOT, selected, history_of;
@@ -155,14 +158,14 @@ static void toolbar_click(int x, int y) {
     if (ui_hit(x, y, 8, 6, 70)) { go_up(); return; }
     if (view == VIEW_TRASH) {
         if (ui_hit(x, y, 84, 6, 140)) restore_selected();
-        else if (ui_hit(x, y, 362, 6, 150)) empty_trash();
+        else if (ui_hit(x, y, 344, 6, 150)) empty_trash();
     } else if (view == VIEW_HISTORY) {
         if (ui_hit(x, y, 84, 6, 180)) revert_selected();
     } else {
         if (ui_hit(x, y, 84, 6, 90)) create(FS_DIR);
         else if (ui_hit(x, y, 180, 6, 80)) create(FS_FILE);
-        else if (ui_hit(x, y, 266, 6, 140)) start_rename();
-        else if (ui_hit(x, y, 412, 6, 100)) delete_selected();
+        else if (ui_hit(x, y, 266, 6, 132)) start_rename();
+        else if (ui_hit(x, y, 404, 6, 90)) delete_selected();
     }
 }
 
@@ -170,10 +173,10 @@ static void click(int x, int y, int button) {
     if (button != 1 || fs_state() != FS_OK) return;
     int n = refresh();
     if (y < LIST_Y) toolbar_click(x, y);
-    else if (ui_hit(x, y, 8, 306, 100) && view == VIEW_FOLDER) show(VIEW_TRASH);
-    else if (ui_hit(x, y, 114, 306, 100) && view == VIEW_FOLDER) show_history();
-    else if (ui_hit(x, y, 416, 306, 46)) scroll -= VISIBLE - 1;
-    else if (ui_hit(x, y, 466, 306, 46)) scroll += VISIBLE - 1;
+    else if (ui_hit(x, y, 8, FOOT, 100) && view == VIEW_FOLDER) show(VIEW_TRASH);
+    else if (ui_hit(x, y, 114, FOOT, 100) && view == VIEW_FOLDER) show_history();
+    else if (ui_hit(x, y, W - 104, FOOT, 46)) scroll -= VISIBLE - 1;
+    else if (ui_hit(x, y, W - 54, FOOT, 46)) scroll += VISIBLE - 1;
     else if (y < LIST_Y + VISIBLE * ROW) {
         int i = scroll + (y - LIST_Y) / ROW;
         if (i >= n) select_entry(0);
@@ -261,7 +264,7 @@ static void draw_toolbar(int ox, int oy) {
     ui_button(ox + 8, oy + 6, 70, view == VIEW_FOLDER ? "Вверх" : "Назад", 0);
     if (view == VIEW_TRASH) {
         ui_button(ox + 84, oy + 6, 140, "Восстановить", 0);
-        ui_button(ox + 362, oy + 6, 150, confirm ? "Точно?" : "Очистить корзину", confirm);
+        ui_button(ox + 344, oy + 6, 150, confirm ? "Точно?" : "Очистить корзину", confirm);
         gfx_text(ox + 10, oy + 42, "Корзина", THEME_TEXT, FONT_SMALL);
     } else if (view == VIEW_HISTORY) {
         const fs_entry_t *e = fs_get(history_of);
@@ -271,10 +274,10 @@ static void draw_toolbar(int ox, int oy) {
     } else {
         ui_button(ox + 84, oy + 6, 90, "+ Папка", 0);
         ui_button(ox + 180, oy + 6, 80, "+ Файл", 0);
-        ui_button(ox + 266, oy + 6, 140, "Переименовать", renaming);
-        ui_button(ox + 412, oy + 6, 100, "Удалить", 0);
-        ui_button(ox + 8, oy + 306, 100, "Корзина", 0);
-        ui_button(ox + 114, oy + 306, 100, "История", 0);
+        ui_button(ox + 266, oy + 6, 132, "Переименовать", renaming);
+        ui_button(ox + 404, oy + 6, 90, "Удалить", 0);
+        ui_button(ox + 8, oy + FOOT, 100, "Корзина", 0);
+        ui_button(ox + 114, oy + FOOT, 100, "История", 0);
         draw_path(ox + 10, oy + 42);
     }
 }
@@ -297,15 +300,14 @@ static void draw(int ox, int oy) {
     for (int i = 0; i < VISIBLE && scroll + i < n; i++)
         draw_entry(list[scroll + i], ox + 10, oy + LIST_Y + i * ROW);
 
-    gfx_text(ox + 10, oy + 346, message, THEME_TEXT, FONT_SMALL);
+    gfx_text(ox + 10, oy + FOOT + 40, message, THEME_TEXT, FONT_SMALL);
     if (n > VISIBLE) {
-        ui_button(ox + 416, oy + 306, 46, "<<", 0);
-        ui_button(ox + 466, oy + 306, 46, ">>", 0);
+        ui_button(ox + W - 104, oy + FOOT, 46, "<<", 0);
+        ui_button(ox + W - 54, oy + FOOT, 46, ">>", 0);
     }
 }
 
 const app_t app = {
-    .title = "Проводник", .width = W, .height = H,
-    .start_x = 180, .start_y = 120,
+    .title = "Проводник", .width = MIN_W, .height = MIN_H, .fill = 1,
     .open = open, .draw = draw, .click = click, .key = key,
 };

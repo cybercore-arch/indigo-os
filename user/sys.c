@@ -32,6 +32,13 @@ int sys_set_password(const char *old, const char *new) {
     return (int)CALL(SYS_SET_PASSWORD, old, new, 0, 0);
 }
 
+void sys_user_name(char name[32]) {
+    name[0] = 0;
+    CALL(SYS_USER_NAME, name, 0, 0, 0);
+}
+uint32_t sys_time(void) { return (uint32_t)CALL(SYS_TIME, 0, 0, 0, 0); }
+void sys_exit(void) { CALL(SYS_EXIT, 0, 0, 0, 0); }
+
 static fs_entry_t copies[FS_MAX_RECORDS];       // сюда ядро кладёт списки
 
 fs_status fs_state(void) { return (fs_status)CALL(SYS_FS_STATE, 0, 0, 0, 0); }
